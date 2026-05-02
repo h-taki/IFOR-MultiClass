@@ -167,7 +167,7 @@ If you use this code, please cite **both** this work and the parent paper.
              Recognition: Multi-Class Classification of Unseen Species
              with Clustering-Based Losses},
   journal = {PeerJ Computer Science},
-  year    = {2025},
+  year    = {2026},
   note    = {Under review}
 }
 ```
