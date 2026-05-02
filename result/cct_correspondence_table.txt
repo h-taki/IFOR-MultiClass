@@ -1,0 +1,11 @@
+0 bird
+1 bobcat
+2 cat
+3 coyote
+4 deer
+5 dog
+6 fox
+7 opossum
+8 rabbit
+9 skunk
+10 squirrel

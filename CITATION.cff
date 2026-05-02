@@ -1,0 +1,74 @@
+cff-version: 1.2.0
+message: >
+  If you use this software, please cite both this work and the parent paper
+  (Kishi et al., Cogent Engineering, 2025) listed under references.
+title: >
+  Multi-class Classification of Unseen Species in
+  Infrared Few-shot Open-set Recognition
+version: 1.0.0
+date-released: "2026-04-27"
+repository-code: "https://github.com/h-taki/IFOR-MultiClass"
+license: MIT
+authors:
+  - family-names: Kishi
+    given-names: Koki
+    affiliation: "Okayama Prefectural University (formerly)"
+  - family-names: Ito
+    given-names: Arammaru
+    affiliation: "Okayama Prefectural University"
+  - family-names: Situju
+    given-names: "Sulfayanti F."
+    affiliation: "Sulawesi Barat University"
+  - family-names: Takimoto
+    given-names: Hironori
+    affiliation: "Okayama Prefectural University"
+    email: takimoto@c.oka-pu.ac.jp
+  - family-names: Kanagawa
+    given-names: Akihiro
+    affiliation: "Okayama Prefectural University (Emeritus)"
+
+# preferred-citation: this paper (update DOI and journal details after acceptance)
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Kishi
+      given-names: Koki
+    - family-names: Ito
+      given-names: Arammaru
+    - family-names: Situju
+      given-names: "Sulfayanti F."
+    - family-names: Takimoto
+      given-names: Hironori
+    - family-names: Kanagawa
+      given-names: Akihiro
+  title: >
+    Multi-class Classification of Unseen Species in
+    Infrared Few-shot Open-set Recognition
+  journal: "PeerJ Computer Science"
+  year: 2025
+  # doi: "10.XXXX/peerj-cs.XXXXX"  # TODO: update after acceptance
+
+# references: parent paper (must also be cited when using this code)
+references:
+  - type: article
+    authors:
+      - family-names: Kishi
+        given-names: Koki
+      - family-names: Ito
+        given-names: Arammaru
+      - family-names: Situju
+        given-names: "Sulfayanti F."
+      - family-names: Takimoto
+        given-names: Hironori
+      - family-names: Kanagawa
+        given-names: Akihiro
+    title: >
+      Animal Classification Considering Infrared
+      Few-shot Open-set Recognition
+    journal: "Cogent Engineering"
+    year: 2025
+    repository-code: "https://github.com/kk-2m/AnimalClassification-IFOR"
+    notes: >
+      Parent paper that proposed the original IFOR framework.
+      This repository extends that work to multi-class classification
+      of unseen species. Please cite both papers.

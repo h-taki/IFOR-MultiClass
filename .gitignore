@@ -1,0 +1,85 @@
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ============================================================
+# Dataset images (copyright — do NOT commit)
+# ============================================================
+dataset/wcs/dataset/color_dataset/
+dataset/wcs/dataset/infrared_dataset/
+dataset/cct/dataset/color_dataset/
+dataset/cct/dataset/infrared_dataset/
+data/raw/
+data/images/
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.tif
+*.tiff
+*.zip
+
+# ============================================================
+# Pretrained / trained model weights (too large for GitHub)
+# ============================================================
+core/pretrained_models/
+*.pth
+*.ckpt
+*.h5
+*.pkl
+# Sample count lists in dataset/wcs/dataset/ ARE intentionally tracked:
+!dataset/wcs/dataset/*.pt
+
+# ============================================================
+# Experiment outputs
+# ============================================================
+output/
+command_log/
+lr_list/
+result/tmp/
+result/infrared/
+result/color/
+
+# ============================================================
+# Jupyter Notebook
+# ============================================================
+.ipynb_checkpoints
+*.ipynb
+
+# ============================================================
+# IDE / editor
+# ============================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ============================================================
+# OS
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Environment
+# ============================================================
+.env
+.venv
+venv/
+env/
+
+# ============================================================
+# Misc
+# ============================================================
+*.log
+*.tmp

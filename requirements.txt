@@ -1,0 +1,33 @@
+# Core deep learning
+torch==1.12.1
+torchvision==0.13.1
+torchaudio==0.12.1
+
+# Vision Transformer utilities
+timm==1.0.3
+
+# Scientific computing
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.1
+
+# Data handling
+pandas==2.2.3
+PyYAML==6.0.1
+Pillow==10.3.0
+
+# Visualization
+matplotlib==3.9.1
+seaborn==0.13.2
+
+# CLIP dependencies
+ftfy==6.3.1
+regex>=2024.9.11
+
+# Utilities
+tqdm==4.67.1
+huggingface_hub==0.23.4
+
+# Note: Install PyTorch with CUDA 11.3 via Conda:
+#   conda install pytorch==1.12.1 torchvision==0.13.1 cudatoolkit=11.3 -c pytorch
+# or visit https://pytorch.org/get-started/previous-versions/
