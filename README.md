@@ -1,4 +1,4 @@
-# IFOR-multiclass: Multi-class Classification of Unseen Species in Infrared Few-shot Open-set Recognition
+# IFOR-MultiClass: Open-Prototype Evaluation for Infrared Few-Shot Open-Set Recognition
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/GitHub-h--taki%2FIFOR--MultiClass-blue?logo=github)](https://github.com/h-taki/IFOR-MultiClass)
@@ -6,8 +6,8 @@
 ## Overview
 
 This repository contains the code for our paper submitted to *PeerJ Computer Science*, which extends the Infrared Few-shot Open-set Recognition (IFOR) framework introduced in the parent paper (Kishi et al., *Cogent Engineering*, 2025) to the multi-class classification of **unseen species**.
-While the parent paper addressed binary open-set detection (known vs. unknown), this work introduces a clustering-based loss function and an open-prototype evaluation protocol to enable fine-grained classification among multiple previously unseen species.
-The method is evaluated on wildlife camera-trap imagery (WCS Camera Traps and Caltech Camera Traps datasets) using Vision Transformer (ViT/DeiT) and ProtoNet backbones under 5-way 1/5/10-shot settings.
+While the parent paper addressed binary open-set detection (known vs. unknown), this work introduces clustering-based loss functions and an open-prototype evaluation protocol to enable fine-grained classification among multiple previously unseen species.
+The method is evaluated on wildlife camera-trap imagery (WCS Camera Traps and Caltech Camera Traps datasets) using Vision Transformer (ViT/DeiT) and ProtoNet backbones under a 5-way 1-shot protocol, with a support-shot sweep from K = 1 to 30.
 
 ---
 
@@ -15,9 +15,10 @@ The method is evaluated on wildlife camera-trap imagery (WCS Camera Traps and Ca
 
 The IFOR framework was originally proposed in:
 
-> Koki Kishi, Arammaru Ito, Sulfayanti F. Situju, Hironori Takimoto, and Akihiro Kanagawa,
+> Koki Kishi, Ranmaru Ito, Sulfayanti F. Situju, Hironori Takimoto, and Akihiro Kanagawa,
 > "Animal Classification Considering Infrared Few-shot Open-set Recognition,"
-> *Cogent Engineering*, 2025.
+> *Cogent Engineering*, vol. 12, no. 1, 2560976, 2025.
+> DOI: 10.1080/23311916.2025.2560976
 > Code: https://github.com/kk-2m/AnimalClassification-IFOR
 
 That work established the core pipeline for infrared few-shot open-set recognition and identified multi-class classification of unseen species as an important future direction.
@@ -161,8 +162,10 @@ If you use this code, please cite **both** this work and the parent paper.
 
 ```bibtex
 @article{kishi2025ifor_multiclass,
-  author  = {Kishi, Koki and Ito, Arammaru and Situju, Sulfayanti F. and Takimoto, Hironori and Kanagawa, Akihiro},
-  title   = {Multi-class Classification of Unseen Species in Infrared Few-shot Open-set Recognition},
+  author  = {Kishi, Koki and Situju, Sulfayanti F. and Takimoto, Hironori},
+  title   = {Open-Prototype Evaluation for Infrared Few-Shot Open-Set
+             Recognition: Multi-Class Classification of Unseen Species
+             with Clustering-Based Losses},
   journal = {PeerJ Computer Science},
   year    = {2025},
   note    = {Under review}
@@ -173,21 +176,27 @@ If you use this code, please cite **both** this work and the parent paper.
 
 ```bibtex
 @article{kishi2025ifor,
-  author  = {Kishi, Koki and Ito, Arammaru and Situju, Sulfayanti F. and Takimoto, Hironori and Kanagawa, Akihiro},
-  title   = {Animal Classification Considering Infrared Few-shot Open-set Recognition},
+  author  = {Kishi, Koki and Ito, Ranmaru and Situju, Sulfayanti F. and
+             Takimoto, Hironori and Kanagawa, Akihiro},
+  title   = {Animal Classification Considering Infrared Few-shot
+             Open-set Recognition},
   journal = {Cogent Engineering},
+  volume  = {12},
+  number  = {1},
+  pages   = {2560976},
+  doi     = {10.1080/23311916.2025.2560976},
   year    = {2025}
 }
 ```
 
-> BibTeX entries will be updated with DOI and volume/issue information upon acceptance.
+> The BibTeX entry for this work will be updated with DOI and volume/issue information upon acceptance.
 
 ---
 
 ## Maintainers
 
 This repository is maintained by **Takimoto Laboratory, Okayama Prefectural University**.
-The original code was developed by Koki Kishi and Arammaru Ito as part of their graduate research.
+The original code was developed by Koki Kishi and Ranmaru Ito as part of their graduate research.
 
 **Hironori Takimoto** (Corresponding Author)
 Okayama Prefectural University — takimoto@c.oka-pu.ac.jp
