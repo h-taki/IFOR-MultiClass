@@ -60,7 +60,7 @@ def data_loader(opts, opts_runtime, split):
         relative_path = './dataset/wcs/dataset/infrared_dataset/'
 
         opts.logger(_curr_str)
-        # image_sizeをinfraredWCSに渡していないから, defaultの224が入力画像サイズとなっている
+        # Note: image_size is not passed to infraredWCS, so the default (224) is used as the input size
         data = infraredWCS(
             root=relative_path,
             resize=opts.data.im_size, split=split, mode=opts.train.mode, augment=augment)
@@ -95,9 +95,9 @@ def data_loader(opts, opts_runtime, split):
             data_sampler = MetaSampler_IFOR(data, opts_runtime, train=is_train)
             # print('data_sampler', len(data_sampler))
             # data_sampler 1800
-            # 1800はイテレーションの数
-            # 600 x 3が実行されるため1800の要素が格納されている
-            # yieldによって、1エピソードは 3 batch で構成される
+            # 1800 is the number of iterations
+            # 600 x 3 runs are performed, so 1800 elements are produced
+            # yield emits one episode composed of 3 batches
             # print('idx_list', len(data_sampler.idx_list))
             # idx_list 11
             # print('n_way', data_sampler.n_way)
@@ -114,9 +114,9 @@ def data_loader(opts, opts_runtime, split):
             #     print('batch2', batch)
             #     break
 
-            # data_samplerをcsvにあらかじめ出力しておく
-            # 使い終わったらコメントアウトしておく
-            # closed-setのdataが欲しいため、support-set, open-setは除く
+            # Optional: dump data_sampler to CSV in advance
+            # Comment out once no longer needed
+            # We only want closed-set data, so exclude the support-set and open-set entries
             # if split == 'test':
             #     with open(opts.file.test_episode_csv, "w", newline="") as f:
             #         writer = csv.writer(f)
@@ -128,9 +128,9 @@ def data_loader(opts, opts_runtime, split):
             #             writer.writerow(episode_datasets.tolist()[support_amount : -open_amount])
 
         else:
-        # FSL, OSR用の画像選択アルゴリズム
+        # Image-selection algorithm for FSL and OSR
             data_sampler = MetaSampler(data, opts_runtime, train=is_train)
-        # データセットから取得する
+        # Pull from the dataset
         db = DataLoader(data, batch_sampler=data_sampler, num_workers=8, pin_memory=False)
         # for images, labels in db:
         #     print('label1', labels)

@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 from sklearn.svm import SVC
-from sklearn import metrics       # 精度検証用
+from sklearn import metrics       # For accuracy evaluation
 
 from core.general_utils import AttrDict
 
@@ -22,7 +22,7 @@ def roc_area_calc(args, dist, gt, descending, total_height, total_width):
         # print("cosine-distance")
         _, p = dist.sort(descending=False)
 
-    # 並べ替えられた順番に基づいたラベルを格納
+    # Store labels in the sorted order
     sorted_gt = gt[p]
 
     height = 0.0
@@ -45,7 +45,7 @@ def roc_area_calc(args, dist, gt, descending, total_height, total_width):
     if pre == 0:
         area += height * width
 
-    # 面積の正規化
+    # Normalize the area
     area = area / total_height / total_width
     return area
 
@@ -205,23 +205,23 @@ def evaluation(args, net, input_db, mode, opts_eval):
         # 1800
         for j, batch_test in enumerate(input_db):
             # print('batch_test: ', len(batch_test))
-            # バッチサイズは1
-            # 学習
+            # batch size is 1
+            # Training mode
             # output>> batch_test: 2
             # batch_test[0]: image
             # batch_test[1]: class label
             # print('batch test image: ', batch_test[0].size())
             # output>> batch test image:  torch.Size([75, 10, 3, 224, 224])
-            # batch_test[0]: [サンプル数, カテゴリ数, チャンネル数, 画像の高さ, 画像の幅]
+            # batch_test[0]: [num_samples, num_classes, num_channels, image_height, image_width]
             # print('batch test label: ', batch_test[1].size())
             # batch test label:  torch.Size([75])
 
-            # 評価
+            # Evaluation mode
             # batch_test[0]: image
             # batch_test[1]: class label
             # print('batch test image: ', batch_test[0].size())
             # output>> batch test image:  torch.Size([55, 10, 3, 224, 224])
-            # batch_test[0]: [サンプル数, T.TenCropによる拡張枚数, チャンネル数, 画像の高さ, 画像の幅]
+            # batch_test[0]: [num_samples, num_TenCrop_augmentations, num_channels, image_height, image_width]
             # print('batch test label: ', batch_test[1].size())
             # output>> batch test label:  torch.Size([55])
 
@@ -231,31 +231,32 @@ def evaluation(args, net, input_db, mode, opts_eval):
                     target_closed_unique, closed_q_feature, open_q_feature, auroc_label, classification_prob \
                         = net(batch_test, opts_eval, False)
 
-                # closed-setに対する予測ラベル
+                # Predicted labels for the closed-set
                 closed_pred_list.append(closed_pred)
                 # print('closed_pred: ', closed_pred.size())
                 # output>> closed_pred torch.Size([25])
                 # print('closed_pred', closed_pred)
 
-                # open-setに対する予測ラベル
+                # Predicted labels for the open-set
                 open_pred_list.append(open_pred)
 
-                # closed-set, open-setに対する予測ラベル
+                # Predicted labels covering both closed-set and open-set
                 all_pred_list.append(all_pred)
 
-                # closed-query setに対するGT (再割り当て後のラベル)
+                # Ground-truth labels for the closed query-set (after re-assignment)
                 cq_label_list.append(closed_q_label)
                 # print('closed_q_label: ', closed_q_label.size())
                 # output>> targtet torch.Size([25])
                 # print('closed_q_label', closed_q_label)
 
-                # open-query setに対するGT (再割り当て後のラベル)
+                # Ground-truth labels for the open query-set (after re-assignment)
                 oq_label_list.append(open_q_label)
 
-                # closed_query set, open-query setに対するGT (再割り当て後のラベル)
+                # Ground-truth labels for the closed and open query-sets (after re-assignment)
                 allq_label_list.append(torch.cat([closed_q_label, open_q_label]))
 
-                # query-set, open-setの+予測ラベルに対する距離 (最も小さいカテゴリが入力画像に対する予測ラベル)
+                # Distances from each query-set / open-set sample to every prototype
+                # (the class with the smallest distance is taken as the predicted label)
                 distance_score_list.append(distance_score)
                 # print('distance_score: ', distance_score.size())
                 # output>> distance_score torch.Size([50])
@@ -266,27 +267,27 @@ def evaluation(args, net, input_db, mode, opts_eval):
                 # print('query_feature', closed_q_feature)
                 # output>> open_mu_whitten2 torch.Size([75, 192])
 
-                # open-setの特徴量(192次元)
-                # axis=0として、行方向にデータを追加（192次元の形状を維持）
+                # Open-set features (192-dim)
+                # axis=0: append along the row direction (keeping the 192-dim shape)
                 open_q_feature_list = np.append(open_q_feature_list, open_q_feature.numpy(), axis=0)
                 # print('open_q_feature', open_q_feature.size())
                 # output>> open_mu_whitten2 torch.Size([75, 192])
                 # print('open_q_feature', open_q_feature_list)
-                
-                # closed-set(1), open-set(-1)のGT
+
+                # AUROC ground truth: closed-set = 1, open-set = -1
                 auroc_label_list.append(auroc_label)
                 # print('closed: ', closed.size())
                 # output>> closed torch.Size([50])
                 # print('closed', closed)
-                
-                # 各エピソードの全カテゴリに対するquery-set, open-setの確率（classification probably）
+
+                # Per-episode classification probabilities for query-set and open-set across all categories
                 classification_prob_list.extend(classification_prob.tolist())
                 # print('classification_prob', len(classification_prob))
                 # print('classification_prob(query-set)', len(classification_prob[:len(closed_q_label)]))
                 # output>> classification_prob 50
                 # print('classification_prob', classification_prob)
 
-                # Grand Truth(再割り当て前)
+                # Ground truth labels (before re-assignment)
                 closed_gt.extend((batch_test[1].tolist())[support_amount:-open_q_amount])
                 # print('closed_q_gt', (batch_test[1].tolist())[support_amount:-open_q_amount])
                 open_gt.extend((batch_test[1].tolist())[-open_q_amount:])
@@ -297,7 +298,7 @@ def evaluation(args, net, input_db, mode, opts_eval):
                 # total_correct += correct
                 # otalt_counts += batch_test[1].size(0)
 
-                # Grand Truth(再割り当て前)
+                # Ground truth labels (before re-assignment)
                 closed_gt.extend(batch_test[1].tolist())
                 print('closed_gt', batch_test[1].tolist())
 
@@ -363,17 +364,17 @@ def evaluation(args, net, input_db, mode, opts_eval):
         print(closed_true_labels)
         pred_k_means = KMeans(n_clusters=11, random_state=0).fit_predict(closed_q_feature_list)
         # print(pred_k_means)
-        # 調整Rand指数（ARI）の計算
+        # Compute the Adjusted Rand Index (ARI)
         ari = adjusted_rand_score(closed_true_labels, pred_k_means)
         print("Adjusted Rand Index (ARI):", ari)
-        # 相互情報量（NMI）の計算
+        # Compute Normalized Mutual Information (NMI)
         nmi = normalized_mutual_info_score(closed_true_labels, pred_k_means)
         print("Normalized Mutual Information (NMI):", nmi)
 
         # svm
         # model = SVC(C=1.0, kernel='rbf')
         # model.fit(closed_q_feature_list, closed_true_labels)
-        # pred_svm = model.predict(closed_q_feature_list) # テストデータへの予測実行
+        # pred_svm = model.predict(closed_q_feature_list) # Run inference on the test data
         # # print('pred_svm', pred_svm)
         # # print('closed_true_labels', closed_true_labels)
         # svm_acc = metrics.accuracy_score(closed_true_labels, pred_svm)
@@ -381,7 +382,7 @@ def evaluation(args, net, input_db, mode, opts_eval):
 
         # model = SVC(C=1.0, kernel='linear')
         # model.fit(closed_q_feature_list, closed_true_labels)
-        # pred_svm = model.predict(closed_q_feature_list) # テストデータへの予測実行
+        # pred_svm = model.predict(closed_q_feature_list) # Run inference on the test data
         # # print('pred_svm', pred_svm)
         # # print('closed_true_labels', closed_true_labels)
         # svm_acc = metrics.accuracy_score(closed_true_labels, pred_svm)
@@ -389,7 +390,7 @@ def evaluation(args, net, input_db, mode, opts_eval):
 
         # model = SVC(C=1.0, kernel='poly')
         # model.fit(closed_q_feature_list, closed_true_labels)
-        # pred_svm = model.predict(closed_q_feature_list) # テストデータへの予測実行
+        # pred_svm = model.predict(closed_q_feature_list) # Run inference on the test data
         # # print('pred_svm', pred_svm)
         # # print('closed_true_labels', closed_true_labels)
         # svm_acc = metrics.accuracy_score(closed_true_labels, pred_svm)
@@ -440,23 +441,23 @@ def run_test(opts, args, test_db, net, opts_test, image_files=[]):
     if opts.train.mode.startswith('open'):
         closed_accuracy, open_accuracy, all_accuracy, auroc = evaluation(args, net, test_db, opts.train.mode, opts_test)
 
-        # All Accuracyのclosed-set部分
+        # Closed-set portion of the overall accuracy
         _curr_str = '\tClosed Accuracy: {:.4f}'.format(closed_accuracy)
         opts.logger(_curr_str)
-        # All Accuracyのopen-set部分
+        # Open-set portion of the overall accuracy
         _curr_str = '\tOpen Accuracy: {:.4f}'.format(open_accuracy)
         opts.logger(_curr_str)
-        # closed-set, open-setに対する分類精度
+        # Combined classification accuracy over closed-set and open-set
         _curr_str = '\tAll Accuracy: {:.4f}'.format(all_accuracy)
         opts.logger(_curr_str)
         _curr_str = '\tAUROC: {:.4f}'.format(auroc)
         opts.logger(_curr_str)
 
-        # 評価結果をcsvファイルに出力
+        # Write evaluation results to a CSV file
         # with open(opts.file.result_csv, "w", newline="") as f:
         #     fieldnames = ["file_name", "GT", "pred_label"]
 
-        #     # 1~11カテゴリを追加
+        #     # Add per-category columns for the 11 classes
         #     for i in range(11):
         #         fieldnames.append("category"+str(i))
         #     writer = csv.writer(f)

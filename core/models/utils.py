@@ -108,8 +108,8 @@ AUGMENT_FNS = {
     'cutout': [rand_cutout],
 }
 
-# この関数は、指定された平均（mean）、標準偏差（std）、下限（a）、上限（b）の
-# 範囲内で切り詰められた正規分布からサンプリングされた値でテンソルを初期化するために使用される
+# Initialize the tensor with values sampled from a truncated normal distribution
+# defined by the given mean, std, lower bound a, and upper bound b.
 # return Tensor
 def _no_grad_trunc_normal_(tensor, mean, std, a, b):
     # Cut & paste from PyTorch official master until it's in a few official releases - RW

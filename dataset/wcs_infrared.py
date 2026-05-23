@@ -5,12 +5,13 @@ from torchvision import datasets
 from torch.utils.data import Dataset
 from torchvision.transforms import transforms as T
 
-# 追加部分(T.Lambdaがマルチプロセッシングでプロセス間で渡される際にpickleでシリアライズできないため、通常の関数定義に置き換える。)
-# TenCropを適用した後にToTensorを適用する関数
+# Workaround: T.Lambda cannot be pickled and shared across multiprocessing workers,
+# so replace the lambdas with module-level functions.
+# Apply ToTensor to each crop produced by TenCrop
 def apply_totensor(crops):
     return [T.ToTensor()(crop) for crop in crops]
 
-# TenCropを適用した後にNormalizeを適用する関数
+# Apply Normalize to each crop produced by TenCrop
 def apply_normalize(crops):
     mean_pix = [x/255.0 for x in [86.98044165811156, 87.06433144815632, 86.97865571565083]]
     std_pix = [x/255.0 for x in [38.215870650605936, 38.20272750914371, 38.21268153184896]]
@@ -50,7 +51,7 @@ class infraredWCS(Dataset):
                 T.ToTensor(),
                 T.Normalize(mean=mean_pix, std=std_pix)
             ])
-        # ten cropを使って10枚に増やしている。
+        # TenCrop expands each image into 10 crops
         elif augment == 2:
             self.transform = T.Compose([
                 T.Resize((img_size + padding, img_size + padding)),
@@ -63,7 +64,7 @@ class infraredWCS(Dataset):
         else:
             raise NameError('Augment mode {} not implemented.'.format(augment))
 
-        # ここのパスを変える。
+        # Adjust these dataset paths as needed.
         wcs_path = './dataset/wcs/dataset/infrared_dataset/'
         cct_path = "./dataset/cct/dataset/infrared_dataset/"
         if self.mode == 'openfew':
@@ -86,9 +87,9 @@ class infraredWCS(Dataset):
                 self.data = datasets.ImageFolder(file_name, transform=self.transform)
         else:
             raise NameError('Unknown mode ({})!'.format(self.mode))
-        # ダウンロードしてきたフォルダのクラス
+        # Classes derived from the downloaded dataset folders
         self.classes = self.data.classes
-        # ダウンロードしてきたフォルダのクラス数
+        # Number of classes derived from the downloaded dataset folders
         self.cls_num = len(self.classes)
         self.closed_samples = len(self.data)
         self.open_classes = []
@@ -133,14 +134,14 @@ class infraredWCS(Dataset):
         if self.mode == 'regular':
             return self.data[index]
         elif self.mode.startswith('open'):
-            # indexがclosed-setのサンプルの数よりも小さい場合、普通のデータを返す。
+            # If the index falls within the closed-set samples, return the regular data.
             if index < self.closed_samples:
                 sample = self.data[index]
-                # sample[0]は画像データ、sample[1]はクラスラベル（整数インデックス）
+                # sample[0] is the image, sample[1] is the class label (integer index)
                 return sample[0], sample[1]
-            # testかvalの場合？
+            # Otherwise (typical for the test or val splits), (TODO: verify)
             else:
-                # サンプルを追加のデータフォルダから取得している。
+                # fetch the sample from the additional (open-set) data folder.
                 sample = self.open_data[index - self.closed_samples]
                 return sample[0], sample[1]+self.cls_num
 

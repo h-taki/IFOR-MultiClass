@@ -83,27 +83,27 @@ class Block(nn.Module):
     def __init__(self, dim, num_heads, mlp_ratio=4., qkv_bias=False, qk_scale=None, drop=0., attn_drop=0.,
                  drop_path=0., act_layer=nn.GELU, norm_layer=nn.LayerNorm):
         super().__init__()
-        # 正規化層
+        # Normalization layer
         self.norm1 = norm_layer(dim)
-        # セルフアテンション
+        # Self-attention
         self.attn = Attention(
             dim, num_heads=num_heads, qkv_bias=qkv_bias, qk_scale=qk_scale, attn_drop=attn_drop, proj_drop=drop)
-        # 確率的深さを制御
+        # Stochastic depth (drop path)
         self.drop_path = DropPath(drop_path) if drop_path > 0. else nn.Identity()
-        # 正規化層
+        # Normalization layer
         self.norm2 = norm_layer(dim)
         # MLP
         mlp_hidden_dim = int(dim * mlp_ratio)
         self.mlp = Mlp(in_features=dim, hidden_features=mlp_hidden_dim, act_layer=act_layer, drop=drop)
 
     def forward(self, x, return_attention=False):
-        # 正規化したあとセルフアテンションを使用
+        # Apply self-attention after normalization
         y, attn = self.attn(self.norm1(x))
         if return_attention:
             return attn
-        # 確率的深さの処理
+        # Apply stochastic depth
         x = x + self.drop_path(y)
-        # もう一度正規化したあとにMLPに通す。
+        # Normalize again, then pass through the MLP
         x = x + self.drop_path(self.mlp(self.norm2(x)))
         return x
 
@@ -137,29 +137,28 @@ class VisionTransformer(nn.Module):
         self.patch_embed = PatchEmbed(
             img_size=img_size[0], patch_size=patch_size, in_chans=in_chans, embed_dim=embed_dim)
         num_patches = self.patch_embed.num_patches
-        # テンソルとして読み込む(nn.Parameterにすることで勾配計算が行われる）
+        # Register the class token as nn.Parameter so gradients flow into it
         self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
         self.pos_embed = nn.Parameter(torch.zeros(1, num_patches + 1, embed_dim))
         self.pos_drop = nn.Dropout(p=drop_rate)
-        # 確率的深さというテクニック
-        # 深さをランダムに削減し、ロバスト性と安定性を上げる。
+        # Stochastic depth (DropPath): randomly drops residual branches
+        # to improve robustness and training stability.
         dpr = [x.item() for x in torch.linspace(0, drop_path_rate, depth)]  # stochastic depth decay rule
-        # パッチごとに行なう処理であるBlockを実装。
+        # Per-patch transformer Blocks
         self.blocks = nn.ModuleList([
             Block(
                 dim=embed_dim, num_heads=num_heads, mlp_ratio=mlp_ratio, qkv_bias=qkv_bias, qk_scale=qk_scale,
                 drop=drop_rate, attn_drop=attn_drop_rate, drop_path=dpr[i], norm_layer=norm_layer)
             for i in range(depth)])
-        # 正規化層を初期化する。
+        # Initialize the final normalization layer
         self.norm = norm_layer(embed_dim)
 
         # Classifier head
-        # 出力層を定義している。
-        # 全結合層を表し、embed_dimからクラス数の次元への線形変換を行なう。
-        # クラス数が０以下の場合、出力は何も変換されずにそのままになる。
+        # Output layer: a linear projection from embed_dim to num_classes.
+        # When num_classes <= 0, the head is the identity (features are returned unchanged).
         self.head = nn.Linear(embed_dim, num_classes) if num_classes > 0 else nn.Identity()
-        # 二ューラルネットワークモデルの重みやバイアスを特定の範囲内で初期化する際に使用され、
-        # 特に初期化方法に制約を加えたい場合に役立つ
+        # Initialize weights/biases from a truncated normal distribution,
+        # which is helpful when bounded initialization is desired.
         trunc_normal_(self.pos_embed, std=.02)
         trunc_normal_(self.cls_token, std=.02)
         self.apply(self._init_weights)

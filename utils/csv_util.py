@@ -2,7 +2,7 @@
 import os
 import torch
 
-# ディレクトリ構造を読み取り、フォルダ名とファイル名をマッピングする
+# Read the directory structure and map folder names to file names
 def get_directory_structure(base_path):
     folder_names = []
     file_names = {}
@@ -15,13 +15,13 @@ def get_directory_structure(base_path):
     
     return folder_names, file_names
 
-# 画像ファイルのパスを取得する関数
+# Function that retrieves image file paths
 def get_image_paths(datasampler, folder_names, file_names, base_path):
     image_paths = []
     for idx in datasampler:
-        idx = int(idx)  # idxをintに変換
-        folder_index = idx // 100  # フォルダのインデックス
-        image_index = idx % 100  # フォルダ内の画像のインデックス
+        idx = int(idx)  # Convert idx to int
+        folder_index = idx // 100  # Index of the folder
+        image_index = idx % 100  # Index of the image within the folder
         # print('folder_index:', folder_index)
         # print('image_index:', image_index)
         

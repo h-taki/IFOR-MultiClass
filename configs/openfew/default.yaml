@@ -1,5 +1,5 @@
-# core/config.pyのパラメータ調整するファイル
-# 他にも調整したいパラメータがあれば適宜追加する
+# File for overriding parameters defined in core/config.py
+# Add additional parameters here as needed
 data:
     name:  "wcs_infrared" #"wcs_infrared", "wcs_color", #'miniimagenet'
     im_size: 84
@@ -7,22 +7,22 @@ data:
     augment_val: 0
     augment_test: 2
 file:
-    # 評価データの画像ファイル名を取得するのに使う
+    # Used to retrieve image filenames of the evaluation data
     test_data_path: './dataset/cct/dataset/infrared_dataset/test'
-    # 評価時の各エピソードにおいてのquery-setの入力順を読み込むファイル
-    # result_csvに結果を出力際の正解ラベルの対応付けに使用
+    # File specifying the query-set input order for each evaluation episode
+    # Used to map ground-truth labels when writing results to result_csv
     test_episode_csv: './result/data_sampler-1shot.csv'
-    # モデルの評価結果を保存するfile-path
+    # File path to save the model evaluation results
     # ../result/infrared/wcs-cct/vit-origin.csv'
     result_csv: './result/tmp/vit-origin_1shot_test.csv'
 model:
     # structure:  "resnet"  # 'resnet10'
     structure: "vit"
     num_classes: 28
-    # test時の画像のデータ拡張枚数
-    # test時はT.TenCrop()で1枚の画像を10枚に増やしている
+    # Number of test-time data-augmentation crops per image
+    # At test time T.TenCrop() expands each image to 10 crops
     aug_scale_test: 10
-    # test時の1エピソードに含まれるバッチ数
+    # Number of batches per episode at test time
     fold_test: 1
 io:
     root: 'output'

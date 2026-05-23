@@ -1,6 +1,6 @@
 """
-このファイルは基本的に変更しない。
-configs/openfew/default.yamlファイルで各パラメータを調整する
+This file is not intended to be modified in normal usage.
+Override individual parameters via configs/openfew/default.yaml (or any other YAML config).
 """
 import os
 import numpy as np
@@ -149,13 +149,13 @@ class Config(object):
 
         self.io.model_file = os.path.join(self.io.output_folder, '{:s}_ep{{}}.pt'.format(self.data.name))
 
-        # io.root/train.mode/io.exp_nameのディレクトリからbestな重みをロードする
+        # Load the best-performing weights from io.root/train.mode/io.exp_name
         self.io.best_model_file = os.path.join(self.io.output_folder, '{:s}_best.pt'.format(self.data.name))
 
         self.logger('gpu_id: {}\n'.format(self.ctrl.gpu_id))
 
         # adjust augment scale
-        # これいる？ default.yamlで直接設定するようにする
+        # Set these values directly in default.yaml instead.
         # augment_lut = [1, 1, 10]
         # fold_lut = [1, 1, 3]
         # self.model.aug_scale_test = augment_lut[self.data.augment_test]

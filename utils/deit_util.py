@@ -224,7 +224,7 @@ def save_on_master(*args, **kwargs):
 
 
 def init_distributed_mode(args):
-    # cudaを使ってないなら
+    # If not using CUDA
     if args.device != 'cuda':
         print('Not using distributed mode')
         args.distributed = False

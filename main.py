@@ -17,7 +17,7 @@ from dataset.data_loader import data_loader
 from core.config import Config
 from core.workflow import run_validation, run_test, create_runtime_opts, save_model, update_loss_scale, to_device
 
-# ここから追加分(ViT)
+# ViT-specific additions follow
 from core.models import get_model
 import utils.deit_util as utils
 import random
@@ -26,7 +26,7 @@ import torch.backends.cudnn as cudnn
 from pathlib import Path
 import sys
 
-#ここから追加（自分）
+# Additional imports
 import time
 from utils.csv_util import get_directory_structure, get_image_paths
 from utils.nearest_neighbor import k_center, k_center_simple
@@ -37,15 +37,15 @@ from timm.scheduler import create_scheduler
 from timm.loss import LabelSmoothingCrossEntropy, SoftTargetCrossEntropy
 
 if __name__ == '__main__':
-    # 経過時間測定用
+    # For measuring elapsed time
     start = time.time()
 
-    # ViTのコード用のコマンドライン引数など
+    # Command-line arguments for the ViT code
     parser = argparse.ArgumentParser()
     parser.add_argument('--cfg', default='configs/openfew/default.yaml', type=str)
     parser.add_argument('--test', default=False, action='store_true')
     
-    # 追加 ------------------------
+    # Additional arguments ------------------------
     # General
     # parser.add_argument('--batch-size', default=1, type=int)
     # parser.add_argument('--num_classes', default=1000, type=int)
@@ -53,7 +53,7 @@ if __name__ == '__main__':
     # parser.add_argument('--fp16', action='store_true',
     #                     help="Whether to use 16-bit float precision instead of 32-bit")
     # parser.set_defaults(fp16=True)
-    # command logの出力ディレクトリの指定
+    # Output directory for the command log
     parser.add_argument('--command_dir', default='command_log/tmp',
                         help='path where to save, empty for no saving')
     parser.add_argument('--device', default='cuda',
@@ -184,7 +184,7 @@ if __name__ == '__main__':
     # Learning rate schedule parameters
     parser.add_argument('--sched', default='cosine', type=str, metavar='SCHEDULER',
                         help='LR scheduler (default: "cosine"')
-    # 変更する
+    # (TODO: revisit)
     parser.add_argument('--lr', type=float, default=5e-5, metavar='LR',
                         help='learning rate (default: 5e-4)')
     parser.add_argument('--lr-noise', type=float, nargs='+', default=None, metavar='pct, pct',
@@ -267,9 +267,9 @@ if __name__ == '__main__':
     parser.set_defaults(pin_mem=True)
 
     # distributed training parameters
-    # ここから分散学習に関する引数を追加(modify)
+    # Distributed-training arguments follow (modify)
 
-    # 分散学習に関する引数を追加
+    # Distributed-training arguments
     parser.add_argument('--distributed', action='store_true', default=False)
 
     # parser.add_argument('--rank', default=0, type=int, help='rank of the current process')
@@ -277,28 +277,28 @@ if __name__ == '__main__':
                         help='number of distributed processes')
     parser.add_argument('--dist_url', default='env://', help='url used to set up distributed training')
     # ------------------------------
-    # さらに追加---------------------------------
+    # Additional arguments ---------------------------------
 
     parser.add_argument('--distance', default='euclidean', help='euclidean distance is used default. If you use Dino as pretrained model, use cosine')
     # parser.add_argument('--pretrain', default='euclidean', help='euclidean distance is used default. If you use Dino as pretrained model, use cosine')
     # ---------------------------------
 
     main_opts = parser.parse_args()
-    # meta-open用
+    # For meta-open
     opts = Config(main_opts.cfg)
     opts.setup(test=main_opts.test)
     opts.ctrl.cfg = main_opts.cfg
-    # output_logの保存ディレクトリや、configurationを表示
+    # Display the output-log directory and the configuration
     opts.print_args()
-    # vit用
+    # For ViT
     args = main_opts = parser.parse_args()
-    # 追加 ---------------------------
-    # 並列モードを使うか否か
-    # いらないかも
-    # utils.init_distributed_mode(args) 
+    # Additional code ---------------------------
+    # Whether to use distributed mode
+    # (possibly unused)
+    # utils.init_distributed_mode(args)
 
-    # parserをすべて表示
-    # 見やすいように変更する余地あり
+    # Print all parser arguments
+    # (could be reformatted for readability)
     print(args)
     device = torch.device(args.device)
 
@@ -308,17 +308,17 @@ if __name__ == '__main__':
     torch.manual_seed(seed)
     np.random.seed(seed)
     random.seed(seed)
-    # なんこれ？
+    # (TODO: clarify)
     cudnn.benchmark = True
 
-# command logの記録
+# Record the command log
     output_dir = Path(args.command_dir)
     if utils.is_main_process():
         output_dir.mkdir(parents=True, exist_ok=True)
         with (output_dir / "log.txt").open("a") as f:
             f.write(" ".join(sys.argv) + "\n")
 
-    # 分散タスク（並列化）をするか否か。
+    # Whether to perform distributed (parallel) tasks
     num_tasks = utils.get_world_size()
     global_rank = utils.get_rank()
 
@@ -333,7 +333,7 @@ if __name__ == '__main__':
     # ------------------------------------
 
     with torch.cuda.device(int(opts.ctrl.gpu_id)):
-        # テスト
+        # Test
         if main_opts.test:
             opts.logger('[Testing starts] ...\n')
 
@@ -354,9 +354,9 @@ if __name__ == '__main__':
             #     # print(batch[0])
             #     print('label', batch[1].size())
             #     # print(batch[1])
-            # openNetでモデルを初期化する
+            # Initialize the model with OpenNet
             net = OpenNet(opts,args).to(opts.ctrl.device)
-            # 追加 -------------------------
+            # Additional code -------------------------
             # net = get_model(opts)
             # net.to(device)
 
@@ -371,7 +371,7 @@ if __name__ == '__main__':
 
             model_without_ddp = net
             # true
-            # 分散トレーニングの設定
+            # Distributed-training configuration
             if args.distributed:
                 net = torch.nn.parallel.DistributedDataParallel(net, device_ids=[args.gpu],
                                                                 find_unused_parameters=args.unused_params)
@@ -407,27 +407,27 @@ if __name__ == '__main__':
 
             # ------------------------------
 
-            # 重みをダウンロード
-            # Cofig.yamlで設定されているio.root/train.mode/io.exp_nameのディレクトリから
-            # bestな重みをロードする
+            # Download the weights
+            # Load the best weights from the io.root/train.mode/io.exp_name directory
+            # configured in Config.yaml
             state_dict_path = opts.io.best_model_file
             checkpoints = torch.load(state_dict_path, map_location='cuda:0')
             opts.logger('loading check points from {}'.format(state_dict_path))
             net.load_state_dict(checkpoints['model'], strict=True)
 
-            # ## 評価結果をcsvファイルへ出力するための設定
-            # # 基本パス
+            # ## Settings for exporting evaluation results to a CSV file
+            # # Base path
             # base_path = opts.file.test_data_path
             # print('test_dataset_path is', base_path)
-            # # ディレクトリ構造を取得
+            # # Get the directory structure
             # folder_names, file_names = get_directory_structure(base_path)
             # image_paths = []
 
-            # # episode内のclosed-setの構成が記されているcsvを読み込む
+            # # Load the CSV describing the closed-set composition for each episode
             # with open(opts.file.test_episode_csv, "r") as f:
             #     reader = csv.reader(f)
             #     data_sampler = list(reader)
-            #     # 画像ファイルのパスを取得
+            #     # Get the image file paths
             #     for episode_datasets in data_sampler:
             #         # print('episode_dataset1', episode_datasets)
             #         # break
@@ -436,7 +436,7 @@ if __name__ == '__main__':
             # run_test(opts, args, test_db, net, opts_test, image_paths)
             run_test(opts, args, test_db, net, opts_test)
 
-            # k-meansとsvmの実行
+            # Run k-means and SVM
             # opts.train.mode = 'regular'
             # opts.train.batch_size_test = 25
             # test_db2 = data_loader(opts, opts_test, 'test')
@@ -446,42 +446,42 @@ if __name__ == '__main__':
             #     # break
             # run_test(opts, args, test_db2, net, opts_test)
 
-            print('Testing done!')        
-        # 学習
+            print('Testing done!')
+        # Training
         else:
-            # 学習率を探索するモード
+            # Learning-rate-search mode
             lr_search = False
             if lr_search:
-                # category_idからcategory_nameを取得し、カテゴリーフォルダパスを作成
+                # Build the category folder path for the lr_list output
                 lr_list_folder_path = "./lr_list/"
 
-                # lr_listフォルダが存在しなかったら新しく作成する。
+                # Create the lr_list folder if it does not exist
                 if not os.path.isdir(lr_list_folder_path):
                     print("mkdir:",lr_list_folder_path)
                     os.makedirs(lr_list_folder_path)
 
-                # category_idからcategory_nameを取得し、カテゴリーフォルダパスを作成
+                # Build the per-model category folder path for the lr_list output
                 model_lr_folder_path = "./lr_list/" + args.arch + "/"
 
-                # lr_listフォルダが存在しなかったら新しく作成する。
+                # Create the per-model lr_list folder if it does not exist
                 if not os.path.isdir(model_lr_folder_path):
                     print("mkdir:",model_lr_folder_path)
                     os.makedirs(model_lr_folder_path)
 
-                # 学習率を変えて実験する。6回繰り返す
+                # Sweep learning rates (5 iterations)
                 for _lr in range(5):
                     _lr = 1e-6 * (10 **_lr)
                     print('leaning rate: ', _lr)
                         # ex) leaning rate: 1e-06
                     _result = []
                     _result.append(str(_lr))
-                    #ネットワークを初期化
+                    # Initialize the network
                     net = OpenNet(opts, args).to(opts.ctrl.device)
                     # Building up models ...
                     # ViT origin is used
                     # args.arch vit-origin
 
-                    # 追加 -------------------------
+                    # Additional code -------------------------
                     # net = get_model(opts)
                     # net.to(device)
 
@@ -496,7 +496,7 @@ if __name__ == '__main__':
 
                     model_without_ddp = net
                     # true
-                    # 分散トレーニングの設定
+                    # Distributed-training configuration
                     if args.distributed:
                         net = torch.nn.parallel.DistributedDataParallel(net, device_ids=[args.gpu],
                                                                         find_unused_parameters=args.unused_params)
@@ -533,12 +533,12 @@ if __name__ == '__main__':
                     # ------------------------------
 
                     # optimizer and lr_scheduler
-                    # optimizerをいじってみる ---------------------------
+                    # Optimizer experiments ---------------------------
                     # optimizer = optim.Adam(net.parameters(), lr=opts.train.lr, weight_decay=opts.train.weight_decay)
-                    # CNNの場合の最適化関数
+                    # Optimizer for the CNN backbone
                     # if opts.model.structure=="resnet":
                     #     optimizer = optim.Adam(net.parameters(), lr=opts.train.lr, weight_decay=opts.train.weight_decay)
-                    # # ViTの場合の最適化関数
+                    # # Optimizer for the ViT backbone
                     # elif opts.model.structure == "vit":
                     #     optimizer = torch.optim.SGD(
                     #         [p for p in model_without_ddp.parameters() if p.requires_grad],
@@ -551,24 +551,24 @@ if __name__ == '__main__':
                     scheduler = MultiStepLR(optimizer, milestones=opts.train.lr_scheduler, gamma=opts.train.lr_gamma)
 
                     opts.logger('[Training starts] ...\n')
-                    # エピソード数は、default 3
+                    # Number of epochs (default: 3)
                     total_ep = opts.train.nep
-                    # 3*10000 = 30000エピソード
+                    # 3 * 10000 = 30000 episodes
                     total_episode = total_ep * opts.fsl.iterations
-                    # 基本設定（n_shotなどを格納）
+                    # Base configuration (stores n_shot, etc.)
                     opts_train = create_runtime_opts(opts, 'train')
                     opts_val = create_runtime_opts(opts, 'val')
 
                     loss_episode = 0
                     total_loss = 0.0
-                    # 3回繰り返す
+                    # Iterate 3 times
 
                     # print(model_lr_folder_path + opts.data.name + "_" + args.arch + "_lr" + str(_lr) + ".txt")
 
                     for epoch in range(total_ep):
                         # DATA
                         opts.logger('Preparing dataset: {:s} ...'.format(opts.data.name))
-                        # 基本のFSOSRの設定
+                        # Base FSOSR setup
                         train_db = data_loader(opts, opts_train, 'train')
                         val_db = data_loader(opts, opts_val, 'val')
 
@@ -580,7 +580,7 @@ if __name__ == '__main__':
                         new_lr = optimizer.param_groups[0]['lr']
                         if new_lr != old_lr:
                             opts.logger('LR changes from {:.8f} to {:.8f} at episode {:d}\n'.format(old_lr, new_lr, epoch*opts.fsl.iterations))
-                        # バッチの数(1*)だけ繰り返す。
+                        # Iterate once per batch (1 batch per episode)
                         for step, batch in enumerate(train_db):
                             # fsl.iterations = 100:
 
@@ -590,10 +590,10 @@ if __name__ == '__main__':
                             # adjust loss scale
                             update_loss_scale(opts, episode)
 
-                            # ネットにバッチを入力してロスを取得。
+                            # Run the network on the batch and compute the loss
                             loss = net(batch, opts_train, True)
                             total_loss += loss.item()
-                            # ロスでネットを更新
+                            # Backprop the loss to update the network
                             optimizer.zero_grad()
                             loss.backward()
                             if opts.train.clip_grad:
@@ -621,17 +621,17 @@ if __name__ == '__main__':
                                     save_file = opts.io.best_model_file
                                     save_model(opts, net, optimizer, scheduler, episode, save_file)
                                     opts.logger('\tBest model saved to: {}, at [episode {}]\n'.format(save_file, episode))
-                                    #結果をlistに保存
+                                    # Save the result to the list
                     opts.logger('')
                     opts.logger('Training done!')
                     with open(model_lr_folder_path + opts.data.name + "_" + args.arch + "_lr" + str(_lr) + ".txt", mode='w') as f:
                         f.write('\n'.join(_result))
-            # 学習率を探索するモードじゃないとき
+            # When not in learning-rate-search mode
             else:
-                #ネットワークを初期化
+                # Initialize the network
                 net = OpenNet(opts, args).to(opts.ctrl.device)
 
-                # 追加 -------------------------
+                # Additional code -------------------------
                 # net = get_model(opts)
                 # net.to(device)
 
@@ -646,7 +646,7 @@ if __name__ == '__main__':
 
                 model_without_ddp = net
                 # true
-                # 分散トレーニングの設定
+                # Distributed-training configuration
                 if args.distributed:
                     net = torch.nn.parallel.DistributedDataParallel(net, device_ids=[args.gpu],
                                                                     find_unused_parameters=args.unused_params)
@@ -683,12 +683,12 @@ if __name__ == '__main__':
                 # ------------------------------
 
                 # optimizer and lr_scheduler
-                # optimizerをいじってみる ---------------------------
+                # Optimizer experiments ---------------------------
                 # optimizer = optim.Adam(net.parameters(), lr=opts.train.lr, weight_decay=opts.train.weight_decay)
-                # CNNの場合の最適化関数
+                # Optimizer for the CNN backbone
                 # if opts.model.structure=="resnet":
                 #     optimizer = optim.Adam(net.parameters(), lr=opts.train.lr, weight_decay=opts.train.weight_decay)
-                # # ViTの場合の最適化関数
+                # # Optimizer for the ViT backbone
                 # elif opts.model.structure == "vit":
                 #     optimizer = torch.optim.SGD(
                 #         [p for p in model_without_ddp.parameters() if p.requires_grad],
@@ -701,18 +701,18 @@ if __name__ == '__main__':
                 scheduler = MultiStepLR(optimizer, milestones=opts.train.lr_scheduler, gamma=opts.train.lr_gamma)
 
                 opts.logger('[Training starts] ...\n')
-                # エピソード数は、default 3
+                # Number of epochs (default: 3)
                 total_ep = opts.train.nep
-                # 3*10000 = 30000エピソード
+                # 3 * 10000 = 30000 episodes
                 total_episode = total_ep * opts.fsl.iterations
-                # 基本設定（n_shotなどを格納）
+                # Base configuration (stores n_shot, etc.)
                 opts_train = create_runtime_opts(opts, 'train')
                 opts_val = create_runtime_opts(opts, 'val')
 
                 loss_episode = 0
                 total_loss = 0.0
-                # 3回繰り返す
-                # # k-meansとsvmの実行
+                # Iterate 3 times
+                # # Run k-means and SVM
                 # opts.train.mode = 'regular'
                 # opts.train.batch_size_test = 25
                 # train_kmeans_db = data_loader(opts, opts_train, 'train')
@@ -720,7 +720,7 @@ if __name__ == '__main__':
                 # opts.train.batch_size_test = 1
 
                 # 192 or 768
-                # 後で修正する
+                # (TODO: revisit)
                 feature_dim = 768
                 features_toepisode5 = torch.zeros(opts.fsl.p_base, feature_dim, opts.train.first_kmeans_ep, device=opts.ctrl.device)
                 labels_toepisode5 = torch.zeros(opts.fsl.p_base, opts.train.first_kmeans_ep, device=opts.ctrl.device)
@@ -728,7 +728,7 @@ if __name__ == '__main__':
                 for epoch in range(total_ep):
                     # DATA
                     opts.logger('Preparing dataset: {:s} ...'.format(opts.data.name))
-                    # 基本のFSOSRの設定
+                    # Base FSOSR setup
                     train_db = data_loader(opts, opts_train, 'train')
                     val_db = data_loader(opts, opts_val, 'val')
 
@@ -740,8 +740,8 @@ if __name__ == '__main__':
                     new_lr = optimizer.param_groups[0]['lr']
                     if new_lr != old_lr:
                         opts.logger('LR changes from {:.8f} to {:.8f} at episode {:d}\n'.format(old_lr, new_lr, epoch*opts.fsl.iterations))
-                    
-                    # バッチの数(1*)だけ繰り返す。
+
+                    # Iterate once per batch (1 batch per episode)
                     for step, batch in enumerate(train_db):
                         # initialization for k-means
                         toepisode5_n = 0
@@ -754,7 +754,7 @@ if __name__ == '__main__':
 
                         # adjust loss scale
                         update_loss_scale(opts, episode)
-                        # ネットにバッチを入力してロスを取得。
+                        # Run the network on the batch and compute the loss
                         loss, feature_k, log_loss = net(batch, opts_train, train=True)
                         [opts.logger("{}: {}".format(key, value)) for key, value in log_loss.items()]
                         # print('feature_k size', feature_k.shape)
@@ -762,48 +762,48 @@ if __name__ == '__main__':
                         if (opts.train.kmeans or opts.train.bcl) and episode > opts.train.kmeans_start:
                             # clustering for first time
                             if episode == (opts.train.first_kmeans_ep+opts.train.kmeans_start):
-                                # opts.train.first_kmeans_ep episode目の特徴量を格納
+                                # Store the features at episode opts.train.first_kmeans_ep
                                 features_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),:,episode-opts.train.kmeans_start-1] = feature_k.data
                                 labels_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),episode-opts.train.kmeans_start-1] = batch[1][-opts.fsl.p_base:]
                                 # print('features_toepisode5', features_toepisode5.size())
-                                
-                                # shape=(image_number, 192, opts.train.first_kmeans_ep-1) を shape=(image_number*first_kmeans_ep, 192) に変換
+
+                                # Reshape from (image_number, 192, opts.train.first_kmeans_ep-1) to (image_number*first_kmeans_ep, 192)
                                 features_toepisode5 = features_toepisode5.view(features_toepisode5.shape[0]*(opts.train.first_kmeans_ep), feature_dim) # shape=(image_number*first_kmeans_ep,192)
-                                # クラスタ数kを求める
+                                # Compute the number of clusters k
                                 unique_labels_toepisode5 = torch.unique(labels_toepisode5.view(labels_toepisode5.shape[0]*(opts.train.first_kmeans_ep)))
                                 k_toepisode5 = len(unique_labels_toepisode5)
                                 opts.logger("the number of classes = {}".format(k_toepisode5))
                                 # print('k_toepisode =',k_toepisode5)
-                                # クラスタ中心を求める
+                                # Compute the cluster centers
                                 _, best_c = k_center(features_toepisode5, groups=opts.model.num_classes, device=opts.ctrl.device) # shape=(groups,192)
-                                # 初期化
+                                # Initialization
                                 features_toepisode5 = torch.zeros(opts.fsl.p_base, feature_dim, opts.train.kmeans_ep, device=opts.ctrl.device)
                                 labels_toepisode5 = torch.zeros(opts.fsl.p_base, opts.train.kmeans_ep, device=opts.ctrl.device)
-                            # 入力から特徴量を抽出、エピソードを構成しているラベルを格納
+                            # Extract features from the input and store the labels for the current episode
                             elif episode < (opts.train.first_kmeans_ep+opts.train.kmeans_start):
                                 features_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),:,episode-opts.train.kmeans_start-1] = feature_k.data
                                 labels_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),episode-opts.train.kmeans_start-1] = batch[1][-opts.fsl.p_base:]
                                 # print('target base', batch[1][-opts.fsl.p_base:])
                                 toepisode5_n += feature_k.shape[0]
-                            # k-meansクラスタ中心を更新
+                            # Update the k-means cluster centers
                             else:
                                 if (episode-opts.train.first_kmeans_ep-opts.train.kmeans_start) % opts.train.kmeans_ep == 0:
                                     # print('features_toepisode5', features_toepisode5.size())
-                                    # opts.train.kmeans_ep episode目の特徴量を格納
+                                    # Store the features at episode opts.train.kmeans_ep
                                     features_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),:,opts.train.kmeans_ep-1] = feature_k.data
                                     labels_toepisode5[toepisode5_n:(toepisode5_n+feature_k.shape[0]),opts.train.kmeans_ep-1] = batch[1][-opts.fsl.p_base:]
                                     # print('target base', batch[1][-opts.fsl.p_base:])
-                                    # shape=(image_number, 192, opts.train.kmeans_ep-1) を shape=(image_number*kmeans_ep, 192) に変換
+                                    # Reshape from (image_number, 192, opts.train.kmeans_ep-1) to (image_number*kmeans_ep, 192)
                                     features_toepisode5 = features_toepisode5.view(features_toepisode5.shape[0]*(opts.train.kmeans_ep), feature_dim) # shape=(image_number*kmeans_ep, 192)
-                                    # 入力パッチの特徴量と現在のクラスタ中心との距離を求める
+                                    # Compute the distances between the input patch features and the current cluster centers
                                     distance_k = torch.sum(torch.pow((features_toepisode5.expand(best_c.shape[0],features_toepisode5.shape[0],features_toepisode5.shape[1]).permute(1,0,2)-best_c.unsqueeze(0)),2), dim=2) # shape=(N,groups)
-                                    # 各パッチのクラスタ割り当て結果を格納
+                                    # Store the cluster assignment for each patch
                                     y_id = torch.argsort(distance_k, dim=1)[:,0].type(torch.int32)
-                                    # 抽出された特徴量とクラスタ割り当て結果を格納
+                                    # Store the extracted features and the cluster assignments
                                     features_k = features_toepisode5.data
                                     result_k = y_id
 
-                                    # データに含まれるクラス数の確認（クラスタ中心の更新には使用しない）
+                                    # Inspect the number of classes present in the data (not used for updating cluster centers)
                                     unique_labels_toepisode5 = torch.unique(labels_toepisode5.view(labels_toepisode5.shape[0]*(opts.train.kmeans_ep)))
                                     k_toepisode5 = len(unique_labels_toepisode5)
                                     opts.logger("the number of classes = {}".format(k_toepisode5))
@@ -816,12 +816,12 @@ if __name__ == '__main__':
                                     distance_matrix = torch.cdist(best_c, best_c)
                                     # print('distance_matrix', distance_matrix)
 
-                                    # k-means Lossの計算
+                                    # Compute k-means loss
                                     if opts.train.kmeans:
                                         loss_kmeans = distance_k.min(dim=1).values.mean()
                                     else:
                                         loss_kmeans = torch.tensor([0])
-                                    # Between Class Lossの計算
+                                    # Compute Between-Class (BC) loss
                                     if opts.train.bcl:
                                         # +1divb
                                         # loss_bc_pos = 1/torch.mean(distance_matrix)
@@ -832,7 +832,7 @@ if __name__ == '__main__':
                                         loss_bc_neg = -torch.log(torch.mean(distance_matrix) + epsilon)
                                     else:
                                         loss_bc_pos = torch.tensor([0])
-                                    # Lossの結合
+                                    # Combine the losses
                                     if opts.train.bcl and opts.train.kmeans:
                                         # loss += (loss_kmeans * opts.train.loss_scale_kmeans) * (loss_bc_pos * opts.train.loss_scale_bc)
                                         # opts.logger("loss_kmeans({}): {}".format(opts.train.loss_scale_kmeans, loss_kmeans*opts.train.loss_scale_kmeans))
@@ -845,7 +845,7 @@ if __name__ == '__main__':
                                         opts.logger("raw_kmeans:", loss_kmeans)
                                         opts.logger("loss_between-class negative({}): {}".format(opts.train.loss_scale_bc, loss_bc_neg*opts.train.loss_scale_bc))
                                         opts.logger("raw_between-class negative:", loss_bc_neg)
-                                    # 各パッチと割り当てられたクラスタ中心との距離の最小値の平均をとる
+                                    # Average the minimum distance from each patch to its assigned cluster center
                                     elif opts.train.kmeans:
                                         loss += loss_kmeans * opts.train.loss_scale_kmeans
                                         opts.logger("loss_kmeans({}): {}".format(opts.train.loss_scale_kmeans, loss_kmeans*opts.train.loss_scale_kmeans))
@@ -856,7 +856,7 @@ if __name__ == '__main__':
                                         loss += loss_bc_neg * opts.train.loss_scale_bc
                                         opts.logger("loss_between-class negative({}): {}".format(opts.train.loss_scale_bc, loss_bc_neg*opts.train.loss_scale_bc))
                                         opts.logger("raw_between-class negative:", loss_bc_neg)
-                                    # 初期化
+                                    # Initialization
                                     features_toepisode5 = torch.zeros(opts.fsl.p_base, feature_dim, opts.train.kmeans_ep, device=opts.ctrl.device)
                                     labels_toepisode5 = torch.zeros(opts.fsl.p_base, opts.train.kmeans_ep, device=opts.ctrl.device)
                                 else:
@@ -865,10 +865,10 @@ if __name__ == '__main__':
                                     # print('target base', batch[1][-opts.fsl.p_base:])
                                     toepisode5_n += feature_k.shape[0]
                         total_loss += loss.item()
-                        # ロスでネットを更新
+                        # Backprop the loss to update the network
                         optimizer.zero_grad()
                         loss.backward()
-                        # 勾配クリッピングによって勾配の爆発を防ぐ
+                        # Clip gradients to prevent gradient explosion
                         if opts.train.clip_grad:
                             torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5)
                         optimizer.step()
@@ -897,6 +897,6 @@ if __name__ == '__main__':
                 opts.logger('')
                 opts.logger('Training done!')
     end = time.time()
-    time_diff = end - start  # 処理完了後の時刻から処理開始前の時刻を減算する
+    time_diff = end - start  # Subtract the start time from the end time
     opts.logger('')
-    opts.logger("Execution time: {}".format(time_diff))  # 処理にかかった時間データを使用
+    opts.logger("Execution time: {}".format(time_diff))  # Report elapsed execution time

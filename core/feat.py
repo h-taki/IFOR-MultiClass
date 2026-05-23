@@ -1,6 +1,6 @@
 """Feature extractor definitions for ResNet and ViT/DeiT backbones used in the IFOR framework."""
 from torch import nn
-# 追加
+# Additional imports
 import os
 import numpy as np
 import torch
@@ -132,7 +132,7 @@ class BasicBlock(nn.Module):
 
         return out
 
-# カスタムResNet18-fractal用
+# Building block for the custom ResNet18-fractal variant
 class BasicBlock_fractal(nn.Module):
     expansion = 1
 
@@ -164,7 +164,7 @@ class BasicBlock_fractal(nn.Module):
 
         return out
 
-# カスタムの畳み込み層を定義する
+# Custom convolutional block
 class AdvBlock(nn.Module):
     expansion = 1
 
@@ -173,24 +173,24 @@ class AdvBlock(nn.Module):
         if norm_layer is None:
             norm_layer = nn.BatchNorm2d
         # Both self.conv1 and self.downsample layers downsample the input when stride != 1
-        # 1x1の畳み込み層を定義
+        # 1x1 convolution layer (used for the identity/shortcut branch)
         self.conv0 = nn.Conv2d(inplanes, planes, kernel_size=1, stride=1, padding=0)
-        # 3x3の畳み込み層を定義
+        # First 3x3 convolution layer
         self.conv1 = nn.Conv2d(inplanes, planes, kernel_size=3, stride=1, padding=1)
-        # 正規化層を定義
+        # Normalization layer
         self.bn1 = norm_layer(planes)
-        # relu活性化関数を定義し、非線形性が導入される
+        # ReLU activation (introduces non-linearity)
         self.relu = nn.ReLU(inplace=True)
-        # 上と同様
+        # Additional 3x3 conv + BN layers (same pattern as above)
         self.conv2 = nn.Conv2d(planes, planes, kernel_size=3, stride=1, padding=1)
         self.bn2 = norm_layer(planes)
         self.conv3 = nn.Conv2d(planes, planes, kernel_size=3, stride=1, padding=1)
         self.bn3 = norm_layer(planes)
 
     def forward(self, x):
-        # 入力データに対して1x1の畳み込みを適用
+        # Apply the 1x1 convolution to project the input for the shortcut branch
         identity = self.conv0(x)
-        #同様に以下レイヤーに適用
+        # Apply the convolutional layers sequentially
         out = self.conv1(x)
         out = self.bn1(out)
         out = self.relu(out)
@@ -201,9 +201,9 @@ class AdvBlock(nn.Module):
 
         out = self.conv3(out)
         out = self.bn3(out)
-        # identityと畳み込みブロックの出力を足し合わせ、ショートカット接続を行なう。
+        # Add the shortcut (identity) to the conv output (residual connection)
         out += identity
-        # 最後に活性化関数を通して、出力を返す。
+        # Apply the final activation and return
         out = self.relu(out)
 
         return out
@@ -325,30 +325,29 @@ class ResNet10(nn.Module):
 
     def __init__(self, norm_layer=None, branch=False):
         super(ResNet10, self).__init__()
-        # 正規化レイヤーが存在しないなら、これで初期化される
+        # Use BatchNorm2d when no normalization layer is supplied
         if norm_layer is None:
             norm_layer = nn.BatchNorm2d
         self._norm_layer = norm_layer
-        # 畳み込み層の入力チャンネル数
+        # Initial number of input channels for the convolution stack
         self.inplanes = 64
-        # ブランチを管理？
+        # Whether to maintain a separate branch for the variance / "sig" stream (TODO: verify)
         self.branch = branch
-        # プーリング層を設定
-        # 
+        # Pooling layer used between AdvBlocks
         self.maxpool = nn.MaxPool2d(kernel_size=2, stride=2, padding=0)
-        # 最初の畳み込み層を定義する。入力チャンネル数３から出力チャンネル数64に変換
+        # First conv block: 3 input channels -> 64 output channels
         self.layer1 = AdvBlock(3, 64)
-        # 64から128に変換
+        # 64 -> 128
         self.layer2 = AdvBlock(64, 128)
         self.layer3 = AdvBlock(128, 256)
         self.layer4_0 = AdvBlock(256, 512)
-        # ブランチを使うなら別のレイヤーを追加する
+        # If a branch is requested, add an additional final layer
         if branch:
             self.layer4_1 = AdvBlock(256, 512)
 
     def forward(self, x):
         N = x.size(0)
-        # 次元数を上げてはプーリングをする。
+        # Increase channel dimension and pool after each block.
         x = self.layer1(x)
         x = self.maxpool(x)
         x = self.layer2(x)
@@ -455,7 +454,7 @@ def get_backbone(args):
         model = VisionTransformer(
             patch_size=16, embed_dim=192, depth=12, num_heads=3, mlp_ratio=4, qkv_bias=True,
             norm_layer=partial(nn.LayerNorm, eps=1e-6), num_classes=64)
-        # ViT フラクタルの論文からダウンロードしたもの
+        # Pretrained weights downloaded from the ViT-fractal paper
         fractal_1k_path = "core/pretrained_models/deitt16_224_fractal1k_lr3e-4_300ep.pth"
         state_dict = torch.load(fractal_1k_path)
         for k in [ "model", "optimizer", "lr_scheduler", "scaler", "epoch"]:
@@ -480,8 +479,7 @@ def get_backbone(args):
         model.load_state_dict(state_dict, strict=True)
         print('fractal-1k ViT is used')
 
-    # ViTフラクタルをImageNetでファインチューニングしたもの。
-    # そうすいに頼んでいたが、良い結果が得られず、頓挫した。
+    # ViT-fractal fine-tuned on ImageNet (preliminary experiment; not reported in the paper).
     elif args.arch == "vit-fractal-custom15":
         # deit_tiny_patch16_224_imagenet1k_001ep.pth
         from timm.models.vision_transformer import VisionTransformer
@@ -537,12 +535,12 @@ def get_backbone(args):
     # default
     elif args.arch == 'dino_base_patch16':
         from .models import vision_transformer as vit
-        # vit_baseをパッチサイズ16, クラス数0で初期化。なぜ0?
+        # Initialize vit_base with patch size 16 and num_classes=0 (feature-only output, no classification head)
         model = vit.__dict__['vit_base'](patch_size=16, num_classes=0)
         url = "dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth"
-        # URLから事前学習済みの重みをダウンロード
+        # Download pretrained weights from URL
         state_dict = torch.hub.load_state_dict_from_url(url="https://dl.fbaipublicfiles.com/dino/" + url)
-        # モデルにロードする
+        # Load the weights into the model
         model.load_state_dict(state_dict, strict=True)
         print('Pretrained weights found at {}'.format(url))
 
@@ -591,7 +589,7 @@ def get_backbone(args):
         model.load_state_dict(state_dict, strict=True)
         print('Pretrained weights found at {}'.format(url))
         print('Pretrained weights found at {}'.format(url))
-    # deit。これを使用して、ViT x deitによる一般的な学習(headを用いる学習)を行った。
+    # DeiT-tiny: used for standard supervised pretraining (with classification head) of ViT x DeiT.
     elif args.arch == 'deit_tiny_patch16_head':
         from .models import vision_transformer as vit
 
@@ -606,7 +604,7 @@ def get_backbone(args):
 
         model.load_state_dict(state_dict, strict=False)
         print('Pretrained weights found at {}'.format(url))
-    # 上の一般的な学習で保存した重みを使用するコード。これでIFORの実験を行った。
+    # Load the weights saved by the standard supervised training above; used for IFOR experiments.
     elif args.arch == 'deit_tiny_patch16_head_custom':
         from .models import vision_transformer as vit
 
@@ -772,7 +770,7 @@ def get_backbone(args):
     return model
 
 def feat_extract(opts,args, **kwargs):
-    # defaultではこれ。Resnet10, resnet18の元コードを利用する場合。しかし実験では使用せず。
+    # Default branch: uses the original ResNet10 / ResNet18 code paths. Not used in the reported experiments.
     if kwargs["structure"] == "resnet":
         if args.arch == 'resnet10':
             return ResNet10(branch=kwargs['branch']), AdvBlock.expansion
@@ -807,7 +805,7 @@ def feat_extract(opts,args, **kwargs):
             block = BasicBlock
 
             return model, block.expansion
-    # 実験ではこちらを利用した。PMFのコードから抽出したコードを主に使っている。
+    # This branch is used in the experiments; based primarily on code extracted from PMF.
     elif kwargs["structure"] == "vit":
         return get_backbone(args), AdvBlock.expansion
     else:

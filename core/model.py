@@ -15,7 +15,7 @@ class OpenNet(nn.Module):
 
         self._norm_layer = nn.BatchNorm2d
 
-        # 追加部分
+        # Additional code
         # bias & scale of cosine classifier
         self.bias = nn.Parameter(torch.FloatTensor(1).fill_(0), requires_grad=True)
         self.scale_cls = nn.Parameter(torch.FloatTensor(1).fill_(10), requires_grad=True)
@@ -23,22 +23,22 @@ class OpenNet(nn.Module):
 
         opts.logger('Building up models ...')
         # feature extractor
-        # train.modeはdefaulでopen_few
+        # train.mode defaults to open_few
         if opts.train.mode == 'regular':
             self.feat_net, self.block_expansion = feat_extract(opts, structure=opts.model.structure, branch=False)
         elif opts.train.open_detect == 'center':
             # self.feat_net, self.block_expansion = feat_extract(structure=opts.model.structure, branch=False)
             self.feat_net, self.block_expansion = feat_extract(opts, args, structure=opts.model.structure)
-        #defaultではこれが選択される
+        # This branch is selected by default
         else:
             # self.feat_net, self.block_expansion = feat_extract(structure=opts.model.structure, branch=True)
             self.feat_net, self.block_expansion = feat_extract(opts, args, structure=opts.model.structure)
-                # args.structure=='vit'だったとき
-                # feat_extractに引数が渡されると、feat_extract上でfeat.py/get_backboneが実行される
+                # When args.structure == 'vit'
+                # When arguments are passed to feat_extract, it invokes feat.py/get_backbone internally
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
         self.sm = nn.Softmax(dim=1)
 
-        # 分類損失を求めるために特徴量を尤度に落とすために用いる
+        # Used to map features into logits for computing the classification loss
         self.fc = nn.Linear(384 * self.block_expansion, self.num_classes)
 
         if opts.train.mode == 'openfew':
@@ -49,9 +49,9 @@ class OpenNet(nn.Module):
             # self.inplanes = 512 * block.expansion * 2
             # self.layer_sigs_1 = self._make_layer(block, 512, 2, stride=1)
 
-            # モデルの選択
-            # 新しいモデルを入れたければここに追加する
-            # feat.pyにも記述する
+            # Model selection
+            # To add a new model, register it here
+            # and also in feat.py
             if self.opts.train.aux:
                 print("args.arch",args.arch)
                 if self.opts.model.structure == "resnet":
@@ -101,42 +101,42 @@ class OpenNet(nn.Module):
         # print("batch[1]:", batch[1].size())
             # batch[1]: torch.Size([250])
         """
-        学習時
+        Training mode.
         print("batch[0]:", batch[0].size())
             # batch[0]: torch.Size([250, 3, 224, 224])
         print("batch[1]:", batch[1].size())
             # batch[1]: torch.Size([250])
-        
-        batch[0]にはバッチに分けられた250枚の画像が入っている
-            - 入力チャンネル: 3
-            - 画像サイズ: 224 x 224
-        batch[1]にはバッチ内の画像に対応するクラスラベルが250個入っている
-        
-        評価時
+
+        batch[0] contains 250 images partitioned across the batch:
+            - Input channels: 3
+            - Image size: 224 x 224
+        batch[1] contains 250 class labels corresponding to the images in the batch.
+
+        Evaluation mode.
         print("batch[0]:", batch[0].size())
             # batch[0]: torch.Size([55, 10, 3, 224, 224])
         print("batch[1]:", batch[1].size())
             # batch[1]: torch.Size([55])
-        
-        batch[0]にはバッチに分けられた55*10枚の画像が入っている
-            - 入力チャンネル: 3
-            - 画像サイズ: 224 x 224
-        batch[1]にはバッチ内の画像に対応するクラスラベルが55個入っている
-        wcs_infrared.pyではT.TenCropによって画像1枚当たりを10枚に拡張するようにクロッピングされている
-        したがって、実際は55枚の画像が入力されている
+
+        batch[0] contains 55 * 10 images partitioned across the batch:
+            - Input channels: 3
+            - Image size: 224 x 224
+        batch[1] contains 55 class labels corresponding to the images in the batch.
+        In wcs_infrared.py, T.TenCrop expands each input image into 10 crops,
+        so 55 unique images are actually used (each yielding 10 augmented crops).
         """
 
-        # batchから入力画像(input)とGT(target)を取得し、
-        # それぞれをself.opts.ctrl.deviceで指定されたデバイス（CPUやGPUなど）に転送しています。
-        # これは、計算を行うデバイスにデータを移すための操作です。
+        # Extract the input images (input) and ground-truth labels (target) from batch,
+        # and move each to the device specified by self.opts.ctrl.device (CPU or GPU).
+        # This transfers the data to the device on which computation will be performed.
         input, target = batch[0].to(self.opts.ctrl.device), batch[1].to(self.opts.ctrl.device)
         if len(input.size()) > 4:
-            # 入力データの最後の3次元を抽出しています。これらは通常、チャネル数(c)、高さ(h)、幅(w)を表します。
+            # Extract the trailing three dimensions of the input, which represent (c, h, w).
             c = input.size(-3)
             h = input.size(-2)
             w = input.size(-1)
-            # (任意のバッチサイズ, チャネル数, 高さ, 幅)の形状に変更
-            # -1は指定された他の次元に合わせて残りの次元数を自動的に調整することを意味
+            # Reshape to (arbitrary batch size, channels, height, width).
+            # -1 lets the remaining dimension be inferred automatically from the others.
             input = input.view(-1, c, h, w)
         # print("input:", input.size())
         # print("target:", target)
@@ -155,7 +155,7 @@ class OpenNet(nn.Module):
         # 1
         aug_scale = opts_runtime.aug_scale
         # print('aug_scale1', aug_scale)
-        # データの分割数を意味している
+        # Number of data folds (splits)
         # 1
         fold = opts_runtime.fold
 
@@ -174,28 +174,28 @@ class OpenNet(nn.Module):
         total_id = torch.zeros(self.num_classes, dtype=torch.int32, device=self.opts.ctrl.device) # group number of the image
 
         # FEATURE EXTRACTION
-        # x_allは特徴抽出した結果のすべて
+        # x_all holds all feature-extraction outputs
         # print('input', target)
         x_all = self.feat_net(input)
         if self.opts.train.open_detect == 'center':
-            # 特徴量を格納
+            # Store the features
             x_mu = x_all
             # print('x_mu', x_mu.size())
             # x_all torch.Size([1550, 192])
-            # 特徴量: 1550 = {support-set(5) + query-set(75) + open-set(75)}*T.TenCrop(aug_scale; 10)
-            # 特徴次元: 192次元
+            # Features: 1550 = {support-set(5) + query-set(75) + open-set(75)} * T.TenCrop(aug_scale; 10)
+            # Feature dimension: 192
         else:
-            # x_muに特徴量を格納
+            # Store the features in x_mu
             x_mu = x_all[0]
             # print("x_mu", x_mu.size())
-            # x_sigsは意味ベクトル or 標準偏差のこと？
+            # x_sigs (possibly the std-dev branch — TODO: verify)
             x_sigs = x_all[1]
             # print("x_sigs", x_sigs.size())
 
         # LOSS OR ACCURACY
         if train:
             # TRAIN
-            # 重複を削除する（サポート、クエリ、オープンから）
+            # Remove duplicates (across support, query, and open sets)
             target_unique, target_fsl = self.get_unique_target(target[:closed_s_amount+closed_q_amount])
             # # [1,2,4,3,0]
             target_closed_s = target_fsl[:closed_s_amount]
@@ -211,11 +211,11 @@ class OpenNet(nn.Module):
                 support_mu = x_mu[:closed_s_amount, :, :, :]
                 query_mu = x_mu[closed_s_amount:closed_s_amount+closed_q_amount+open_q_amount, :, :, :]
                 batch_size, feat_size, feat_h, feat_w = query_mu.size()
-                # 5クラス分繰り返す, 要素インデックスを含む
+                # Iterate over the 5 classes, collecting element indices
                 idxs = torch.stack([(target_closed_s == i).nonzero().squeeze() for i in range(self.opts.fsl.n_way)])
                 if len(idxs.size()) < 2:
                     idxs.unsqueeze_(1)
-                # サポート特徴量の平均を計算する
+                # Compute the mean of the support features
                 mu = support_mu[idxs, :, :, :].mean(dim=1)
                 # print("mu:",mu.size())
                 # print("query_mu_whitten1:",query_mu.size())
@@ -229,14 +229,14 @@ class OpenNet(nn.Module):
                     sigs = support_sigs[idxs, :, :, :].mean(dim=1)
                     closed_s_mu_whitten = torch.mul(mu, sigs)
                     query_mu_whitten = torch.mul(query_mu.unsqueeze(1), sigs.unsqueeze(0))
-                # 操作後：[5, 512, 1, 1]
-                # サポートの特徴量をプーリングした。1x1になった。
+                # After operation: [5, 512, 1, 1]
+                # The support features have been pooled down to 1x1.
                 # print("mu_whitten1",closed_s_mu_whitten.size())
                 # closed_s_mu_whitten = self.avgpool(closed_s_mu_whitten)
                 # print("mu_whitten2",closed_s_mu_whitten.size())
                 # print("closed_s_mu_whitten:",closed_s_mu_whitten.size())
                 # [5, 512]
-                # その形を整えた。
+                # Reshape to the expected form.
                 closed_s_mu_whitten = closed_s_mu_whitten.view(-1, feat_size)
                 # print("mu_whitten3",closed_s_mu_whitten.size())
                 # print("closed_s_mu_whitten:",closed_s_mu_whitten.size())
@@ -248,47 +248,47 @@ class OpenNet(nn.Module):
                 query_mu_whitten = query_mu_whitten.view(batch_size, -1, feat_size)
                 # print("query_mu_whitten3",query_mu_whitten.size())
             elif self.opts.model.structure == "vit":
-                # closed_s_mu_whittenはサポートセットの特徴量を格納
+                # closed_s_mu_whitten stores the support-set features
                 closed_s_mu_whitten = x_all[:closed_s_amount :]
                 # print("mu_whitten1",closed_s_mu_whitten.size())
 
-                # 各クラスに対応するサポートセットのインデックスを取得
+                # Collect the support-set indices for each class
                 idxs = torch.stack([(target_closed_s == i).nonzero().squeeze() for i in range(self.opts.fsl.n_way)])
                 # print("idx:",idxs)
                 if len(idxs.size()) < 2:
                     idxs.unsqueeze_(1)
                     # print("idx2:",idxs)
-                # 各クラスのプロトタイプを計算
+                # Compute the prototype for each class
                 closed_s_mu_whitten = closed_s_mu_whitten[idxs, :].mean(dim=1)
                 # print("mu_whitten2",closed_s_mu_whitten.size())
 
-                # クエリセットとオープンセットの特徴量を格納
+                # Store the query-set and open-set features
                 query_mu_whitten = x_all[closed_s_amount:closed_s_amount+closed_q_amount+open_q_amount,:]
                 # print("query_mu_whitten1",query_mu_whitten.size())
 
                 batch_size, feat_size = query_mu_whitten.size()
 
             if self.args.distance == "euclidean":
-                # tensorのサイズを(batch_sizew, -1, feat_size)に変更
-                # -1は動的に決定
+                # Reshape the tensor to (batch_size, -1, feat_size)
+                # -1 is inferred dynamically
                 query_mu_whitten = query_mu_whitten.view(batch_size, -1, feat_size)
                 # print("query_mu_whitten",query_mu_whitten.size())
                 # print("mu_whitten2.5",closed_s_mu_whitten.unsqueeze(0).size())
-                # 損失をマイナスではなく、そのまま入力してみる → 意味ない
+                # (Tried passing the loss without negation -> no effect)
                 dist_few = -torch.norm(query_mu_whitten - closed_s_mu_whitten.unsqueeze(0), p=2, dim=2)
                 # dist_few = torch.norm(query_mu_whitten - closed_s_mu_whitten.unsqueeze(0), p=2, dim=2)
                 # print("dist_few_size:",dist_few.size())
                 # print("dist_few:",dist_few)
             elif self.args.distance == "cosine":
                 query_mu_whitten = query_mu_whitten.view(-1, batch_size, feat_size)
-                
-                # dist_fewは各クラスの推論確率
+
+                # dist_few holds the predicted probability for each class
                 dist_few = self.cos_classifier(self.args, closed_s_mu_whitten.unsqueeze(0), query_mu_whitten)
                 dist_few = dist_few.squeeze(0)
                 # print("dist_few_size:",dist_few.size())
                 # print("dist_few:",dist_few)
 
-            # ここから変更
+            # Changes start here
             # query_mu_whitten = query_mu_whitten.view(-1, batch_size, feat_size)
 
             # query_mu_whitten = query_mu_whitten.view(batch_size, -1, feat_size)
@@ -297,83 +297,84 @@ class OpenNet(nn.Module):
 
             # dist_few = self.cos_classifier(self.args, closed_s_mu_whitten.unsqueeze(0), query_mu_whitten)
             # dist_few = -torch.norm(query_mu_whitten - closed_s_mu_whitten.unsqueeze(0), p=2, dim=2)
-            # 追加
+            # Additional code
             # dist_few = dist_few.squeeze(0)
-            
-            ## FSL損失
-            # クエリセットのみの距離を格納
+
+            ## FSL loss
+            # Keep only the query-set distances
             dist_few_few = dist_few[:closed_q_amount, :]
             # print("dist_few_few",dist_few_few)
-            # クロスエントロピー損失関数（cel_all）
-            # クエリセットの予測結果をGTと比較して損失をとっている
+            # Cross-entropy loss (cel_all)
+            # Compares the query-set predictions against the ground-truth labels
             l_few = self.cel_all(dist_few_few, target_closed_q)
             # openfew loss
-            # エントロピーコスト（entropy cost）を計算します。エントロピーコストは、分類の確信度や不確実性を測定するために使用される
+            # Compute the entropy cost, which measures the confidence/uncertainty of the predictions.
             # default: true
 
-            ## OSR損失
+            ## OSR loss
             if self.opts.train.entropy:
-                # OpenSetクラスのサンプル間の距離を表す
+                # Distances for the open-set class samples
                 dist_few_open = dist_few[closed_q_amount:closed_q_amount+open_q_amount, :]
-                # 各要素に対するソフトマックスと対数ソフトマックスを計算
-                # 各サンプルのクラス確率分布と対数確率分布が計算される
-                # クラス確率分布と対数確率分布を要素ごとの積をとり、各サンプルの各クラスに対するエントロピーコストを計算
+                # Compute the softmax and log-softmax for each element.
+                # This yields per-sample class-probability and log-probability distributions.
+                # Take the element-wise product to obtain the per-sample, per-class entropy cost.
                 loss_open = F.softmax(dist_few_open, dim=1) * F.log_softmax(dist_few_open, dim=1)
-                # 列に沿って(横方向に)足し合わせることによって、各サンプルに対するエントロピーコストを計算
+                # Sum along the columns (row-wise) to get the per-sample entropy cost.
                 loss_open = loss_open.sum(dim=1)
-                # エントロピーコストの平均を計算
+                # Mean entropy cost
                 l_open = loss_open.mean()
-            # 使わない場合０を代入
+            # If unused, assign 0
             else:
                 l_open = torch.tensor([0])
-            ## 分類損失
-            # defaulでtrue
-            # 補助タスクに関する損失計算
+            ## Classification loss
+            # default: true
+            # Compute the auxiliary-task loss
             if self.opts.model.structure == "resnet":
                 target_base = target[closed_s_amount+closed_q_amount+open_q_amount:]
-                # 補助タスクの入力として使用するサンプルの特徴量を抽出し、base_mu に格納
+                # Extract the sample features used as input to the auxiliary task and store in base_mu
                 base_mu = x_mu[closed_s_amount+closed_q_amount+open_q_amount:, :, :, :]
                 if self.opts.train.aux:
                     # print("base_mu1",base_mu.size())
-                    # 平均プーリングを実行し、特徴量の平均値を計算
+                    # Apply average pooling to compute the mean of the features
                     dist_base = self.avgpool(base_mu)
                     # print("dist_base1",dist_base.size())
-                    # テンソルの形状を変更
+                    # Reshape the tensor
                     dist_base = dist_base.view(-1, feat_size)
                     # print("dist_base2",dist_base.size())
 
-                    # ニューラルネットワークの全結合層 self.fc を使用して、補助タスクの予測を行います。
+                    # Use the fully-connected layer self.fc to produce auxiliary-task predictions.
                     cls_pred = self.fc(dist_base)
                     # print("cls_pred",cls_pred.size())
                     # print("target_base",target_base)
-                    # setを使って重複を除去し、ユニークな要素だけを取得
+                    # Use set() to deduplicate and keep only unique elements
                     unique_numbers = set(target_base.tolist())
 
-                    # ユニークな要素の数を取得
+                    # Number of unique elements
                     unique_count = len(unique_numbers)
                     # 44
                     # print(unique_count)
-                    # クロスエントロピー損失関数（cel_all）を使用して、補助タスクの損失 l_aux を計算
+                    # Use the cross-entropy loss (cel_all) to compute the auxiliary loss l_aux
                     l_aux = self.cel_all(cls_pred, target_base)
                 else:
                     l_aux = torch.tensor([0])
             elif self.opts.model.structure == "vit":
                 target_base = target[closed_s_amount+closed_q_amount+open_q_amount:]
-                # 補助タスクの入力として使用するサンプルの特徴量を抽出し、base_mu に格納
-                # 補助タスクとは分類損失をとるために、support-set, query-set, open-setを用いて、分類問題を解くタスク
-                # 実質dist_baseとして扱える
+                # Extract the sample features used as input to the auxiliary task and store in base_mu
+                # The auxiliary task uses the support-set, query-set, and open-set to solve a
+                # classification problem in order to obtain a classification loss.
+                # Effectively serves as dist_base.
                 base_mu = x_mu[closed_s_amount+closed_q_amount+open_q_amount:,:]
                 # print("base_mu1",base_mu.size())
                 base_size, feat_size = base_mu.size()
                 # print("base_mu",base_mu.size())
                 # print("base_mu", base_mu)
                 if self.opts.train.aux:
-                    # ニューラルネットワークの全結合層 self.fc を使用して、補助タスクの予測を行います。
-                    # ViTで特徴抽出 -> 全結合層を用いて予測を行う
+                    # Use the fully-connected layer self.fc to produce auxiliary-task predictions.
+                    # Extract features with ViT, then classify via the fully-connected layer.
                     cls_pred = self.fc(base_mu)
                     # print("cls_pred",cls_pred.size())
 
-                    # クロスエントロピー損失関数（cel_all）を使用して、補助タスクの損失 l_aux を計算
+                    # Use the cross-entropy loss (cel_all) to compute the auxiliary loss l_aux
                     l_aux = self.cel_all(cls_pred, target_base)
                 else:
                     l_aux = torch.tensor([0])
@@ -394,18 +395,18 @@ class OpenNet(nn.Module):
 
         else:
             # TEST
-            # 存在するカテゴリ数の範囲内でラベルを再割り当てする
-            # ex) [9, 3, 4, 5, 7] => [4, 0, 1, 2, 3]
-            # target_fsl_unique: 返還前のラベルが格納されている
-            # target_fsl: 変換後のラベルが格納されている
+            # Reassign labels into the contiguous range [0, num_unique_categories).
+            # e.g. [9, 3, 4, 5, 7] => [4, 0, 1, 2, 3]
+            # target_fsl_unique: holds the original (pre-conversion) labels
+            # target_fsl: holds the converted labels
             target_closed = torch.cat((target[:closed_s_amount], target[support_amount:support_amount+closed_q_amount]), dim=0)
             print('target_closed_s', target[:closed_s_amount])
             target_fsl_unique, target_fsl = self.get_unique_target(target_closed)
             print('target_fsl_unique', target_fsl_unique)
-            # クローズドサポートセットのGT
+            # Ground truth for the closed-support set
             target_closed_s = target_fsl[:closed_s_amount]
             print('target_closed_s', target_closed_s)
-            # クローズドクエリセットのGT
+            # Ground truth for the closed-query set
             target_closed_q = target_fsl[closed_s_amount:closed_s_amount+closed_q_amount]
             # print('target_closed_q', target_closed_q)
             # print('target_fsl_unique', target_fsl_unique)
@@ -479,23 +480,23 @@ class OpenNet(nn.Module):
             
             # batch_size, feat_size, feat_h, feat_w = query_mu.size()
 
-            ## 各setの特徴量を格納
-                # query_mu_whitten: closed-query setとopen-query setの特徴抽出結果を格納している
+            ## Store the features for each set
+                # query_mu_whitten: holds the feature-extraction output for the closed-query set and the open-query set
                 query_mu_whitten = x_all[support_amount*aug_scale:(support_amount+closed_q_amount+open_q_amount)*aug_scale,:]
                 # print("query_mu_whitten1:",query_mu_whitten.size())
                 # output>> query_mu_whitten1: torch.Size([1500, 192])
-                # batchサイズ: 1500枚（closed-query set: 75*10, open-query set: 75*10）
-                # 特徴次元: 192次元
+                # batch size: 1500 (closed-query set: 75*10, open-query set: 75*10)
+                # Feature dimension: 192
                 batch_size, feat_size = query_mu_whitten.size()
                 # print('aug_scale2', aug_scale)
 
-                ## closed-query setの特徴量を取得
+                ## Extract features for the closed-query set
                 closed_q_mu_whitten = x_all[support_amount*aug_scale:(support_amount+closed_q_amount)*aug_scale, :]
                 closed_q_mu_whitten = closed_q_mu_whitten.view(-1,aug_scale, feat_size).mean(dim=1)
                 # print('closed_q_mu_whitten', closed_q_mu_whitten.size())
                 # output>> closed_q_mu_whitten torch.Size([75, 192])
 
-                ## open-query setの特徴量を取得
+                ## Extract features for the open-query set
                 open_q_mu_whitten = x_all[(support_amount+closed_q_amount)*aug_scale: , :]
                 # print('open_q_mu_whitten1', open_q_mu_whitten.size())
                 # output>> open_q_mu_whitten1 torch.Size([750, 192])
@@ -504,9 +505,9 @@ class OpenNet(nn.Module):
                 # output>> open_q_mu_whitten2 torch.Size([75, 192])
                 # print('open_q_mu_whitten2', open_q_mu_whitten)
 
-                ## closed-support setの特徴量を取得
-                # T.TenCrop( )によって拡張した分の画像を1つにまとめる
-                # それぞれの画像に対して平均をとり、1つの特徴量として扱う
+                ## Extract features for the closed-support set
+                # Collapse the crops produced by T.TenCrop( ) back into a single feature.
+                # Average across the crops so each image is represented by one feature vector.
                 # 5*10 => 5
                 closed_s_mu_whitten = x_all[:closed_s_amount*aug_scale, :]
                 # print("closed_s_mu_whitten1:",closed_s_mu_whitten.size())
@@ -515,10 +516,10 @@ class OpenNet(nn.Module):
                 # output>> closed_s_mu_whitten1.5: torch.Size([5, 10, 192])
                 closed_s_mu_whitten = closed_s_mu_whitten.view(-1,aug_scale, feat_size).mean(dim=1)
                 # print("closed_s_mu_whitten2:", closed_s_mu_whitten.size())
-                # 上2つをまとめた書き方
+                # Combined one-liner equivalent to the two lines above
                 # closed_s_mu_whitten = x_all[:closed_s_amount*aug_scale, :].view(-1,aug_scale, feat_size).mean(dim=1)
 
-                ## open-support setの特徴量を取得
+                ## Extract features for the open-support set
                 open_s_mu_whitten = x_all[closed_s_amount*aug_scale:support_amount*aug_scale, :]
                 # print("open_s_mu_whitten1:", open_s_mu_whitten.size())
                 # output>> open_s_mu_whitten1: torch.Size([500, 192])
@@ -526,15 +527,15 @@ class OpenNet(nn.Module):
                 # print("open_s_mu_whitten2:", open_s_mu_whitten.size())
                 # output>> open_s_mu_whitten2: torch.Size([50, 192])
 
-            ## prototypeの作成
+            ## Build the prototypes
                 ## closed-support set
-                # 各クラスに属するサポートセットのインデックスを取得
+                # Collect the support-set indices belonging to each class
                 idxs = torch.stack([(target_closed_s == i).nonzero().squeeze() for i in range(n_way)])
                 print("closed_idx:",idxs)
                 # output>> closed_idx: tensor([2, 0, 4, 1, 3], device='cuda:0')
-                # インデックスが1次元の場合に次元を調整する
+                # When the indices are 1-D, add a dimension
                 if len(idxs.size()) < 2:
-                    # 次元を追加
+                    # Add a dimension
                     idxs.unsqueeze_(1)
                     # print("idx2:",idxs)
                     """
@@ -544,9 +545,9 @@ class OpenNet(nn.Module):
                     [1],
                     [3]], device='cuda:0')
                     """
-                # 各クラスの特徴量の平均をとり、代表点（プロトタイプ）を取得
-                # 入力画像のラベルの大小関係にしたがって、プロトタイプのソートも行わている
-                # すなわち、closed_prototypeのdim 0のインデックスはラベルに一致
+                # Average the features per class to obtain the prototype (class representative)
+                # The prototypes are also sorted according to the magnitude of the input labels,
+                # so dim 0 of closed_prototype is indexed by class label.
                 closed_prototype = closed_s_mu_whitten[idxs, :].mean(dim=1)
                 # print("closed_prototype:", closed_prototype.size())
                 # output>> closed_prototype: torch.Size([5, 192])
@@ -560,20 +561,20 @@ class OpenNet(nn.Module):
                 # print("open_prototype:", open_prototype.size())
                 # output>> open_prototype: torch.Size([5, 192])
 
-                ## closed_prototype と open_prototype を結合
+                ## Concatenate closed_prototype and open_prototype
                 prototype = torch.cat((closed_prototype, open_prototype), dim=0)
                 # print('prototype:', prototype.size())
                 # prototype: torch.Size([10, 192])
-                # この場合dim 0において[0:5]はclosed-prototype, [5:10]はopen-prototype
+                # Along dim 0, [0:5] is the closed-prototype and [5:10] is the open-prototype
 
             if self.args.distance == "euclidean":
                 query_mu_whitten = query_mu_whitten.view(batch_size, -1, feat_size)
                 # print("query_mu_whitten2:",query_mu_whitten.size())
                 # output>> query_mu_whitten2: torch.Size([1500, 1, 192])
-                # 距離を求める
+                # Compute the distance
                 # print('prototype.unsqueeze(0):', prototype.unsqueeze(0).size)
                 # output>> prototype.unsqueeze(0): torch.Size([1, 10, 192])
-                # dist_few: ユークリッド距離の計算結果を格納
+                # dist_few: stores the computed Euclidean distances
                 dist_few = torch.norm(query_mu_whitten - prototype.unsqueeze(0), p=2, dim=2)
                 # print('dist_few1:', dist_few.size())
                 # output>> dist_few1: torch.Size([1500, 10])
@@ -584,17 +585,17 @@ class OpenNet(nn.Module):
                 dist_few = self.cos_classifier(self.args, closed_s_mu_whitten.unsqueeze(0), query_mu_whitten)
                 dist_few = dist_few.squeeze(0)
 
-            # aug_scale分（T.TenCrop()で拡張した分）の距離の平均を計算
+            # Average the distances across the aug_scale crops produced by T.TenCrop()
             dist_few = dist_few.view(-1, aug_scale, n_way+open_cls).mean(dim=1)
             # print('dist_few2:', dist_few.size())
             # output>> dist_few2: torch.Size([150, 10])
 
-            # 求めた各クエリの距離に対してソフトマックス関数を適用し、各クラスに対する確率を求める
+            # Apply softmax to the per-query distances to obtain class probabilities
             dist_few_sm = self.sm(dist_few)
             # print("dist_few_sm",dist_few_sm.size())
             # dist_few_sm torch.Size([150, 10])
             # print("dist_few_sm",dist_few_sm)
-            # 予測確率と予測ラベルをそれぞれall_score, all_predに格納
+            # Store predicted probabilities and predicted labels in all_score and all_pred
             if self.args.distance == "euclidean":
                 all_score, all_pred = dist_few_sm.min(dim=1)
             elif self.args.distance == "cosine":
@@ -605,7 +606,7 @@ class OpenNet(nn.Module):
             # all_pred torch.Size([150])
             print("all_pred",all_pred)
 
-            # 全予測結果からクエリセットのみの予測結果を抽出
+            # Extract the query-set-only predictions from all predictions
             closed_pred = all_pred[:closed_q_amount]
             # print('closed_pred', closed_pred)
             open_pred = all_pred[closed_q_amount:closed_q_amount+open_q_amount]
@@ -614,7 +615,7 @@ class OpenNet(nn.Module):
             # print("closed_few:",closed_few)
             open_q = -torch.ones(open_q_amount)
             # print("closed_open:",closed_open)
-            # closed-setかopen-setかのGT
+            # Ground truth indicating closed-set vs. open-set
             target_osr = torch.cat((closed_q, open_q), dim=0)
             return closed_pred.detach().cpu(), open_pred.detach().cpu(), all_pred.detach().cpu(), \
                    target_closed_q.detach().cpu(), target_open_q.detach().cpu(), all_score.detach().cpu(), \
@@ -625,36 +626,36 @@ class OpenNet(nn.Module):
         input, target = batch[0].to(self.opts.ctrl.device), batch[1].to(self.opts.ctrl.device)
 
         if len(input.size()) > 4:
-            # 入力データの最後の3次元を抽出しています。これらは通常、チャネル数(c)、高さ(h)、幅(w)を表します。
+            # Extract the trailing three dimensions of the input, which represent (c, h, w).
             c = input.size(-3)
             h = input.size(-2)
             w = input.size(-1)
-            # (任意のバッチサイズ, チャネル数, 高さ, 幅)の形状に変更
-            # -1は指定された他の次元に合わせて残りの次元数を自動的に調整することを意味
+            # Reshape to (arbitrary batch size, channels, height, width).
+            # -1 lets the remaining dimension be inferred automatically from the others.
             input = input.view(-1, c, h, w)
         # print("input:", input.size())
         # print("target:", target)
-        # test時はTenCrop()によって10枚に拡張している
+        # During testing, TenCrop() expands each image into 10 crops
         # 10
         # aug_scale = opts_runtime.aug_scale
         # print('aug_scale1', aug_scale)
         aug_scale = 10
 
         # FEATURE EXTRACTION
-        # x_allは特徴抽出した結果のすべて
+        # x_all holds all feature-extraction outputs
         x_all = self.feat_net(input)
         if self.opts.train.open_detect == 'center':
-            # 特徴量を格納
+            # Store the features
             x_mu = x_all
             # print('x_mu', x_mu.size())
             # x_all torch.Size([1550, 192])
-            # 特徴量: 1550 = {support-set(5) + query-set(75) + open-set(75)}*T.TenCrop(aug_scale; 10)
-            # 特徴次元: 192次元
+            # Features: 1550 = {support-set(5) + query-set(75) + open-set(75)} * T.TenCrop(aug_scale; 10)
+            # Feature dimension: 192
         else:
-            # x_muに特徴量を格納
+            # Store the features in x_mu
             x_mu = x_all[0]
             # print("x_mu", x_mu.size())
-            # x_sigsは意味ベクトル or 標準偏差のこと？
+            # x_sigs (possibly the std-dev branch — TODO: verify)
             x_sigs = x_all[1]
             # print("x_sigs", x_sigs.size())
         if train:
@@ -731,13 +732,13 @@ class OpenNet(nn.Module):
             correct = torch.eq(pred_cls, target)
             return correct.sum().item() """
 
-    # f の各データポイントがどのクラス（w に表される）に最も類似しているかを評価
+    # Evaluate which class (represented by w) each data point in f is most similar to
     def cos_classifier(self, args, w, f):
         """
         w.shape = B, nC, d
-        wは学習によって得た各クラスの代表点
+        w: the learned per-class prototypes (representatives)
         f.shape = B, M, d
-        fは入力画像の特徴ベクトル
+        f: feature vectors of the input images
         """
         f = F.normalize(f, p=2, dim=f.dim()-1, eps=1e-12)
         w = F.normalize(w, p=2, dim=w.dim()-1, eps=1e-12)
@@ -749,20 +750,20 @@ class OpenNet(nn.Module):
         cls_scores = self.scale_cls * (cls_scores + self.bias)
         return cls_scores
 
-    # 重複を削除する
+    # Remove duplicate labels
     def get_unique_target(self, target):
-        # サポートとクエリ、オープンのカテゴリから重複してないカテゴリを取得する
+        # Get the set of unique (deduplicated) categories across support, query, and open sets
         unique_labels, target_transformation = target.unique(return_inverse=True)
 
         return unique_labels, target_transformation
 
-    # # ニューラルネットワークモデル内で畳み込み層と正規化層を含むブロックを作成
+    # # Build a block containing convolution and normalization layers within the neural network model
     # def _make_layer(self, block, planes, blocks, stride=1):
-    #     # 正規化層
+    #     # Normalization layer
     #     norm_layer = self._norm_layer
-    #     # プーリング層
+    #     # Pooling (downsample) layer
     #     downsample = None
-    #     # ストライドが１以外かつ～の場合、プーリング層を設定する
+    #     # Set a downsample layer when stride != 1 or the channel dimensions mismatch
     #     if stride != 1 or self.inplanes != planes * block.expansion:
     #         downsample = nn.Sequential(
     #             conv1x1(self.inplanes, planes * block.expansion, stride),

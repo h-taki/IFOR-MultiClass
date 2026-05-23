@@ -4,21 +4,21 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import csv
 
-# CSVファイルの読み込み
+# Load the CSV file
 file_path = './infrared/wcs-cct/5-way,10-shot/'
 file_name = 'vit-origin(10shot_test)'
 df = pd.read_csv(file_path+file_name+'.csv')
 
-# 混同行列の作成
+# Build the confusion matrix
 confusion_matrix = pd.crosstab(df['GT'], df['pred_label'], rownames=['Actual'], colnames=['Predicted'], margins=True)
 
-# 混同行列の表示
+# Plot the confusion matrix
 plt.figure(figsize=(10, 7))
 sns.heatmap(confusion_matrix, annot=True, fmt='d', cmap='Blues')
 plt.title('Confusion Matrix')
 plt.savefig(file_path+file_name+'.png')
 plt.show()
 
-# 混同行列を表示するためのデータを出力
+# Print the confusion-matrix data
 print(confusion_matrix)
 confusion_matrix.to_csv(file_path+file_name+'(CM).csv')

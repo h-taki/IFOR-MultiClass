@@ -30,12 +30,12 @@ def get_backbone(args):
     # default
     elif args.arch == 'dino_base_patch16':
         from . import vision_transformer as vit
-        # vit_baseをパッチサイズ16, クラス数0で初期化。なぜ0?
+        # Initialize vit_base with patch size 16 and num_classes=0 (feature-only output, no classification head)
         model = vit.__dict__['vit_base'](patch_size=16, num_classes=0)
         url = "dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth"
-        # URLから事前学習済みの重みをダウンロード
+        # Download pretrained weights from URL
         state_dict = torch.hub.load_state_dict_from_url(url="https://dl.fbaipublicfiles.com/dino/" + url)
-        # モデルにロードする
+        # Load the weights into the model
         model.load_state_dict(state_dict, strict=True)
         print('Pretrained weights found at {}'.format(url))
 
